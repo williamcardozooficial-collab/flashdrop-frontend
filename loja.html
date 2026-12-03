@@ -3720,19 +3720,28 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     var desc = '<p style="color:#aaa;font-size:12px;margin:0 0 12px;line-height:1.5;">Quando chegar um pedido do cardápio no <b>💸 PIX</b> e você aceitar, o robô manda sozinho pro cliente o <b>valor do pedido</b>, o <b>Pix copia e cola</b> e o <b>QR Code</b>. O dinheiro cai direto na sua chave. Precisa do WhatsApp Bot conectado.</p>';
     var html;
     if (e.valido) {
-      html = topo + '<div style="background:#0f2e1a;border:1px solid #25D366;border-radius:10px;padding:10px;color:#25D366;font-size:13px;margin-bottom:12px;">✅ Ativo — renova em '+dataBR(e.pago_ate)+' (R$ 49,90 do saldo)</div>'+
+      var dias = e.dias_restantes || 0;
+      var corDias = dias <= 3 ? '#f5a623' : '#25D366';
+      var chk = e.automatico;
+      html = topo + '<div style="background:#0f2e1a;border:1px solid #25D366;border-radius:10px;padding:12px;margin-bottom:12px;text-align:center;">'+
+          '<div style="color:#aaa;font-size:12px;">✅ Ativo — faltam</div>'+
+          '<div style="color:'+corDias+';font-size:30px;font-weight:900;line-height:1.1;">'+dias+' dia'+(dias===1?'':'s')+'</div>'+
+          '<div style="color:#888;font-size:11px;">até '+dataBR(e.pago_ate)+'</div></div>'+
+        '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0d0d1a;border:1px solid #333;border-radius:10px;padding:12px;margin-bottom:6px;cursor:pointer;">'+
+          '<span style="color:#fff;font-size:14px;font-weight:bold;">🔁 Cobrar automático</span>'+
+          '<input type="checkbox" '+(chk?'checked':'')+' onchange="cobpixAutomatico(this.checked, this)" style="width:22px;height:22px;accent-color:#25D366;"></label>'+
+        '<p style="color:#888;font-size:11px;margin:0 0 12px;">'+(chk?'Ligado: quando chegar no zero, desconta R$ 49,90 do saldo sozinho e renova por mais 1 mês.':'Desligado: quando chegar no zero, o recurso para sozinho e nada é cobrado.')+'</p>'+
         '<div id="cobpix-dados-box" style="display:none;">'+formulario(e)+'<button onclick="cobpixSalvarDados()" style="'+btn+'background:#bb86fc;color:#000;">Salvar dados</button></div>'+
         '<div style="color:#ddd;font-size:13px;margin-bottom:12px;">Recebedor: <b>'+esc(e.nome)+'</b><br>Chave: '+esc(e.chave)+'</div>'+
-        '<button onclick="document.getElementById(\'cobpix-dados-box\').style.display=\'block\';this.style.display=\'none\'" style="'+btn+'background:#333;color:#fff;">✏️ Alterar chave Pix</button>'+
-        '<button onclick="cobpixDesativar()" style="'+btn+'background:none;color:#c0392b;border:1px solid #c0392b;">Desativar</button></div>';
+        '<button onclick="document.getElementById(\'cobpix-dados-box\').style.display=\'block\';this.style.display=\'none\'" style="'+btn+'background:#333;color:#fff;">✏️ Alterar chave Pix</button></div>';
     } else if (e.suspenso) {
-      html = topo + '<div style="background:#3a2a0a;border:1px solid #f5a623;border-radius:10px;padding:10px;color:#f5a623;font-size:13px;margin-bottom:12px;">⚠️ Suspenso por falta de saldo. Recarregue pelo menos R$ 49,90: o recurso volta sozinho em até 10 minutos.</div>'+
-        '<button onclick="cobpixDesativar()" style="'+btn+'background:none;color:#c0392b;border:1px solid #c0392b;">Desativar</button></div>';
+      html = topo + '<div style="background:#3a2a0a;border:1px solid #f5a623;border-radius:10px;padding:10px;color:#f5a623;font-size:13px;margin-bottom:12px;">⚠️ Os dias acabaram e faltou saldo pra renovar. Recarregue pelo menos R$ 49,90: o recurso volta sozinho em até 10 minutos.</div>'+
+        '<button onclick="cobpixAutomatico(false)" style="'+btn+'background:none;color:#c0392b;border:1px solid #c0392b;">Desligar cobrança automática</button></div>';
     } else {
       var jaPago = e.pago_ate && e.pago_ate > Date.now();
       html = topo + desc + formulario(e) +
-        '<button onclick="cobpixAtivar()" style="'+btn+'background:#f5a623;color:#000;">'+(jaPago?'Reativar (já pago até '+dataBR(e.pago_ate)+')':'Ativar por R$ 49,90/mês')+'</button>'+
-        '<p style="color:#666;font-size:11px;margin:0;">Descontado do seu saldo agora e todo mês no mesmo dia. Pode desativar quando quiser.</p></div>';
+        '<button onclick="cobpixAtivar()" style="'+btn+'background:#f5a623;color:#000;">'+(jaPago?'Ativar (já pago até '+dataBR(e.pago_ate)+')':'Ativar por R$ 49,90/mês')+'</button>'+
+        '<p style="color:#666;font-size:11px;margin:0;">Descontado do seu saldo agora. Vale 30 dias e renova sozinho (cobrar automático), que você pode desligar quando quiser.</p></div>';
     }
     box.innerHTML = html;
   }
@@ -3764,10 +3773,9 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
       aviso('✅ Cobrança Pix no WhatsApp ativada!');
     }catch(e){ aviso(e.message); }
   };
-  window.cobpixDesativar = async function(){
-    var ok = typeof fdConfirm==='function' ? await fdConfirm('Desativar a Cobrança Pix no WhatsApp? Ela para de renovar. O que já foi pago continua valendo se você reativar antes de vencer.') : confirm('Desativar?');
-    if(!ok) return;
-    try{ estadoCP = await req('POST','/cobranca-pix/desativar'); render(); }catch(e){ aviso(e.message); }
+  window.cobpixAutomatico = async function(ligado, el){
+    try{ estadoCP = await req('POST','/cobranca-pix/automatico',{ ligado: !!ligado }); render(); }
+    catch(e){ if(el) el.checked = !ligado; aviso(e.message); }
   };
 
   /* Aviso pra loja que ainda não tem o Premium: aparece uma vez por pedido novo do cardápio no "💸 PIX" */
