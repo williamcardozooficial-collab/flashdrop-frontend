@@ -4028,7 +4028,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
 @keyframes fdAtendPisca { 0%,100% { background:#c62828; border-color:#ffeb3b; color:#fff; } 50% { background:#f9a825; border-color:#c62828; color:#1a1a1a; } }
 #atend-faixa.pisca { animation: fdAtendPisca 0.9s infinite; }
 </style>
-<div id="atend-janela" style="display:none;position:fixed;left:12px;bottom:16px;z-index:9997;background:#1a1a2e;border:2px solid #25D366;border-radius:12px;padding:10px 12px;max-width:300px;box-shadow:0 4px 18px rgba(0,0,0,.6);font-size:13px;color:#ddd;"></div>
+<div id="atend-janela" style="display:none;position:fixed;left:12px;bottom:16px;z-index:9997;background:#1a1a2e;border:2px solid #25D366;border-radius:12px;padding:8px 12px;max-width:300px;max-height:60vh;overflow-y:auto;box-shadow:0 4px 18px rgba(0,0,0,.6);font-size:13px;color:#ddd;"></div>
 <script>
 /* PREMIUM "Atendente do cardápio no WhatsApp" (backend: atendente_whatsapp.js). R$ 0,10 por mensagem do robô; 7 dias grátis.
    Faixa piscando no topo da aba Cardápio enquanto não está ligado; janelinha com as conversas e o botão Assumir. */
@@ -4081,7 +4081,16 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     if(!est || !est.ativo){ j.style.display='none'; return; }
     var lista = []; try{ lista = await req('GET','/atendente/conversas'); }catch(e){ return; }
     if(!lista.length){ j.style.display='none'; return; }
-    j.innerHTML = '<div style="font-weight:800;color:#25D366;margin-bottom:6px;">🤖 Atendente no WhatsApp</div>' + lista.map(function(c){
+    var nPediu = lista.filter(function(c){ return c.pediu_atendente; }).length;
+    var nLoja = lista.filter(function(c){ return c.pausado && !c.pediu_atendente; }).length;
+    var nRobo = lista.length - nPediu - nLoja;
+    var aberta = false; try{ aberta = localStorage.getItem('atend_janela_aberta') === '1'; }catch(e){}
+    var resumo = [nRobo?('🤖 '+nRobo):'', nLoja?('👤 '+nLoja):'', nPediu?('<span style="color:#ffb547;">🙋 '+nPediu+' pediu atendente</span>'):''].filter(Boolean).join(' · ');
+    var topo = '<div onclick="atendJanelaToggle()" style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;font-weight:800;color:#25D366;">'+
+      '<span>🤖 Atendente: '+resumo+'</span><span style="color:#aaa;font-size:16px;">'+(aberta?'▾':'▸')+'</span></div>';
+    j.style.borderColor = nPediu ? '#ffb547' : '#25D366';
+    if(!aberta){ j.innerHTML = topo; j.style.display = 'block'; return; }
+    j.innerHTML = topo + lista.map(function(c){
       var rot = c.pediu_atendente ? '<span style="color:#ffb547;font-weight:800;">🙋 Pediu atendente</span>' : (c.pausado ? '<span style="color:#bb86fc;font-weight:700;">👤 Loja atendendo</span>' : '🤖 Robô atendendo');
       var btDev = '<button onclick="atendDevolver(\''+esc(c.telefone)+'\')" style="background:#bb86fc;color:#000;border:none;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;">Devolver pro robô</button>';
       return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #2a2a4a;">'+
@@ -4093,6 +4102,10 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
   }
   window.atendAssumir = async function(tel){
     try{ await req('POST','/atendente/assumir',{ telefone: tel }); aviso('✅ O robô parou nessa conversa por 30 minutos. Continue pelo seu WhatsApp. Quando terminar, toque em "Devolver pro robô".'); atualizarJanela(); }catch(e){ aviso(e.message); }
+  };
+  window.atendJanelaToggle = function(){
+    try{ localStorage.setItem('atend_janela_aberta', localStorage.getItem('atend_janela_aberta') === '1' ? '0' : '1'); }catch(e){}
+    atualizarJanela();
   };
   window.atendDevolver = async function(tel){
     try{ await req('POST','/atendente/devolver',{ telefone: tel }); aviso('🤖 Pronto! O robô volta a atender esse cliente na próxima mensagem dele.'); atualizarJanela(); }catch(e){ aviso(e.message); }
