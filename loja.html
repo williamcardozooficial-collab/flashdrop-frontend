@@ -4146,6 +4146,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     if(!est || !est.ativo){ j.style.display='none'; return; }
     var lista = []; try{ lista = await req('GET','/atendente/conversas'); }catch(e){ return; }
     somChamados(lista);
+    autoAbrirPedido(lista);
     if(!lista.length){ j.style.display='none'; return; }
     var nPediu = lista.filter(function(c){ return c.pediu_atendente; }).length;
     var nLoja = lista.filter(function(c){ return c.pausado && !c.pediu_atendente; }).length;
@@ -4285,6 +4286,18 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     try{ abaConversas = await req('GET','/atendente/conversas'); }catch(e){}
     abaAtual = ''; window.atendAba(tel);
   }
+  // Abre o Novo pedido sozinho quando um cliente comeca a montar o pedido com o robo (uma vez por conversa:
+  // se a loja fechar, nao reabre pra mesma conversa)
+  var autoAbertos = {};
+  function autoAbrirPedido(lista){
+    var vivos = {}; (lista || []).forEach(function(c){ vivos[c.telefone] = true; });
+    Object.keys(autoAbertos).forEach(function(t){ if (!vivos[t]) delete autoAbertos[t]; });
+    var c = (lista || []).find(function(x){ return !autoAbertos[x.telefone] && !x.pausado && x.rascunho && (x.rascunho.itens || []).length; });
+    if (!c) return;
+    autoAbertos[c.telefone] = true;
+    if (modalAberto()) { abaConversas = lista; renderAbas(); return; } // ja esta aberto: so aparece a aba nova
+    abrirAbaConversa(c.telefone);
+  }
   // Abre/fecha o Novo pedido: liga o relogio das abas
   setInterval(function(){
     if (modalAberto() && est && est.ativo) { if (!abaTimer) { abaTimer = true; atualizarAbas(); } }
@@ -4304,7 +4317,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     try{ await req('POST','/atendente/devolver',{ telefone: tel }); aviso('🤖 Pronto! O robô volta a atender esse cliente na próxima mensagem dele.'); atualizarJanela(); }catch(e){ aviso(e.message); }
   };
   function ligarJanela(){
-    if(est && est.ativo){ if(!timerJanela){ atualizarJanela(); timerJanela = setInterval(atualizarJanela, 15000); } }
+    if(est && est.ativo){ if(!timerJanela){ atualizarJanela(); timerJanela = setInterval(atualizarJanela, 6000); } }
     else { if(timerJanela){ clearInterval(timerJanela); timerJanela = null; } var j=document.getElementById('atend-janela'); if(j) j.style.display='none'; }
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', carregar); else carregar();
