@@ -4041,7 +4041,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
 </style>
 <div id="atend-janela" style="display:none;position:fixed;left:12px;bottom:16px;z-index:9997;background:#1a1a2e;border:2px solid #25D366;border-radius:12px;padding:8px 12px;max-width:300px;max-height:60vh;overflow-y:auto;box-shadow:0 4px 18px rgba(0,0,0,.6);font-size:13px;color:#ddd;"></div>
 <script>
-/* PREMIUM "Atendente do cardápio no WhatsApp" (backend: atendente_whatsapp.js). R$ 0,10 por mensagem do robô; 7 dias grátis.
+/* PREMIUM "Atendente do cardápio no WhatsApp" (backend: atendente_whatsapp.js). R$ 0,07 por mensagem do robô; 7 dias grátis.
    Faixa piscando no topo da aba Cardápio enquanto não está ligado; janelinha com as conversas e o botão Assumir. */
 (function(){
   var API_A = 'https://flashdrop-backend-production.up.railway.app';
@@ -4068,14 +4068,14 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
       box.innerHTML = '<div id="atend-faixa" class="pisca" onclick="atendLigar(true)" style="cursor:pointer;border:3px solid #ffeb3b;border-radius:12px;padding:14px;margin-bottom:14px;text-align:center;">'+
         '<div style="font-size:18px;font-weight:900;">🤖 ATIVE O ATENDENTE NO WHATSAPP! 🔥</div>'+
         '<div style="font-size:13px;font-weight:700;margin:6px 0;">O robô atende seus clientes sozinho: mostra o cardápio, monta o pedido, pega o endereço e a forma de pagamento — e o pedido cai aqui no painel!</div>'+
-        '<div style="font-size:12px;font-weight:700;">'+(est.teste_usado?'R$ 0,10 por mensagem do robô':'🎁 7 DIAS GRÁTIS · depois R$ 0,10 por mensagem do robô')+'</div>'+
+        '<div style="font-size:12px;font-weight:700;">'+(est.teste_usado?'R$ 0,07 por mensagem do robô':'🎁 7 DIAS GRÁTIS · depois R$ 0,07 por mensagem do robô')+'</div>'+
         '<div style="display:inline-block;margin-top:10px;background:#fff;color:#c62828;font-weight:900;padding:8px 18px;border-radius:20px;font-size:14px;">TOQUE AQUI PRA ATIVAR</div></div>';
     } else {
       box.innerHTML = '<div style="background:#0f2e1a;border:1px solid #25D366;border-radius:12px;padding:12px;margin-bottom:14px;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#25D366;font-size:14px;">🤖 Atendente no WhatsApp: LIGADO</b>'+
         '<input type="checkbox" checked onchange="atendLigar(this.checked, this)" style="width:22px;height:22px;accent-color:#25D366;"></div>'+
         '<div style="color:#aaa;font-size:12px;margin-top:6px;line-height:1.5;">Responde sozinho quando seu cardápio está <b>aberto</b>, só em conversa privada. Se você responder um cliente pelo celular, o robô para naquela conversa por 30 minutos (ou até você tocar em "Devolver pro robô"). '+
-        (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,10 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div>'+
+        (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,07 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div>'+
         '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #1f5c35;"><b style="color:#fff;font-size:13px;">💰 Formas de pagamento que o robô oferece:</b>'+
         '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:13px;color:#ddd;">'+
         atendChk('dinheiro','💵 Dinheiro')+atendChk('cartao','💳 Cartão')+atendChk('pix','💸 Pix')+'</div>'+
