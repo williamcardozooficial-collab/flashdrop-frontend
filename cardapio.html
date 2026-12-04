@@ -584,14 +584,16 @@ if(!nome){fdAlert('Informe seu nome completo.');return;}
 if(!cel||cel.replace(/\D/g,'').length<10){fdAlert('Informe um celular valido.');return;}
 if(!cpf||cpf.replace(/\D/g,'').length<11){fdAlert('Informe um CPF valido.');return;}
 /* Flash Drop fechada com a chave do admin: sem valor de entrega ou retirada nao usam o calculo por distancia */
-var _cf=window._cardapioFechado||{};if(_cf.modo)pag='combinar_loja';var _cfRet=!!_cf.modo&&!!_cf.retirada;var _cfFixo=!!_cf.modo&&(_cfRet||_cf.entrega_modo==='sem_valor');
+var _cf=window._cardapioFechado||{};if(_cf.modo)pag='combinar_loja';var _cfRet=!!_cf.modo&&!!_cf.retirada;var _cfFixoV=!!_cf.modo&&!_cfRet&&_cf.entrega_modo==='fixo'&&parseFloat(_cf.entrega_fixo)>0;var _cfFixo=!!_cf.modo&&(_cfRet||_cf.entrega_modo==='sem_valor'||_cfFixoV);
+var _cfForma=_cf.modo?((document.getElementById('cf-forma')||{}).value||''):'';var _cfTroco=_cfForma==='dinheiro'?(parseFloat(String((document.getElementById('cf-troco')||{}).value||'').replace(',','.'))||0):0;
+if(_cf.modo&&(_cf.formas||[]).length&&!_cfForma){fdAlert('Escolha como você vai pagar.');return;}
 if(!_cfRet){
 if(!rua){fdAlert('Informe a rua de entrega.');return;}
 if(!numero){fdAlert('Informe o numero.');return;}
 if(!bairro){fdAlert('Informe o bairro.');return;}
 if(!cidade){fdAlert('Informe a cidade.');return;}
 }
-if(_cfFixo)taxaCalculada=0;
+if(_cfFixo)taxaCalculada=_cfFixoV?parseFloat(_cf.entrega_fixo):0;
 if(taxaCalculada===0&&!_cfFixo){fdAlert('Por favor, calcule a taxa de entrega antes de finalizar.');return;}
 var endCompleto=_cfRet?'Retirada na loja':rua+', '+numero+', '+bairro+', '+cidade+(complemento?' - '+complemento:'');
 /* Montar string de itens */
@@ -659,7 +661,7 @@ tipo_pagamento:'pix',
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
 obs_coleta:'Itens: '+itens+_obsPromo,
 obs_entrega_loja:obs_entrega||null,
-plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',
+plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,
 status:'pendente',
 complemento_coleta:null,
 complemento_entrega:complemento||null,
@@ -704,7 +706,7 @@ tipo_pagamento:pag,
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
 obs_coleta:'Itens: '+itens+_obsPromo,
 obs_entrega_loja:obs_entrega||null,
-plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',
+plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,
 status:'pendente',
 complemento_coleta:null,
 complemento_entrega:complemento||null,
@@ -1614,7 +1616,8 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
   }
   // Sem valor de entrega e retirada nao calculam por distancia: o cardapio mostra direto, com cara de pedido normal
   function aplicarEntrega(){
-    var cf = window._cardapioFechado || {}, modo = !!cf.modo, ret = modo && !!cf.retirada, semValor = modo && !ret && cf.entrega_modo === 'sem_valor', fixo = ret || semValor;
+    var cf = window._cardapioFechado || {}, modo = !!cf.modo, ret = modo && !!cf.retirada, semValor = modo && !ret && cf.entrega_modo === 'sem_valor';
+    var fixoV = modo && !ret && cf.entrega_modo === 'fixo' && parseFloat(cf.entrega_fixo) > 0, fixo = ret || semValor || fixoV;
     // Retirada so aparece se a loja permitir; sem isso o endereco da loja nao aparece em lugar nenhum
     var box = montarEscolhaEntrega(); if (box) box.style.display = (modo && cf.permite_retirada) ? '' : 'none';
     var rr = document.querySelector('input[name="cf-entrega"][value="' + (ret ? 'retirada' : 'loja') + '"]'); if (rr) rr.checked = true;
@@ -1625,7 +1628,19 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
     var banner = document.getElementById('banner-promocoes'); if (banner && modo) banner.style.display = 'none';
     // Nenhuma forma de pagamento e oferecida: o cliente combina com a loja
     var sp = document.getElementById('ch-pag'), np = document.getElementById('cf-pag-nota'), gp = sp && sp.closest ? sp.closest('.form-group') : null;
-    if (!np && gp && gp.parentNode) { np = document.createElement('div'); np.id = 'cf-pag-nota'; np.style.cssText = 'display:none;font-size:14px;color:#ddd;line-height:1.5'; np.innerHTML = 'Forma de pagamento: <b style="color:#ffd27a">combinar com a loja</b>'; gp.parentNode.insertBefore(np, gp.nextSibling); }
+    if (!np && gp && gp.parentNode) { np = document.createElement('div'); np.id = 'cf-pag-nota'; np.style.cssText = 'display:none;font-size:14px;color:#ddd;line-height:1.5'; gp.parentNode.insertBefore(np, gp.nextSibling); }
+    // Entrega da loja: o cliente escolhe como vai pagar (na entrega); a loja recebe, o Flash Drop nao passa nada
+    if (np && modo) {
+      var fs = (cf.formas || []), atual = (document.getElementById('cf-forma') || {}).value || '';
+      if (!fs.length) np.innerHTML = 'Forma de pagamento: <b style="color:#ffd27a">combinar com a loja</b>';
+      else if (np._chave !== fs.map(function(f){ return f.id; }).join()) {
+        np._chave = fs.map(function(f){ return f.id; }).join();
+        np.innerHTML = '<label style="display:block;margin-bottom:6px">Como você vai pagar? <span style="color:#888;font-size:12px">(direto pra loja)</span></label>' +
+          '<select id="cf-forma" onchange="document.getElementById(\'cf-troco-box\').style.display=this.value===\'dinheiro\'?\'block\':\'none\'" style="width:100%;padding:12px;border-radius:10px;background:#1a1a2e;color:#fff;border:1px solid #333;font-size:15px"><option value="">-- Selecione --</option>' +
+          fs.map(function(f){ return '<option value="' + f.id + '"' + (f.id === atual ? ' selected' : '') + '>' + f.nome + '</option>'; }).join('') + '</select>' +
+          '<div id="cf-troco-box" style="display:' + (atual === 'dinheiro' ? 'block' : 'none') + ';margin-top:8px"><input id="cf-troco" inputmode="decimal" placeholder="Troco pra quanto? (deixe vazio se não precisa)" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;background:#1a1a2e;color:#fff;border:1px solid #333;font-size:15px"></div>';
+      }
+    }
     if (gp) gp.style.display = modo ? 'none' : '';
     if (np) np.style.display = modo ? 'block' : 'none';
     // Cliente que tinha escolhido dinheiro ou PIX antes de fechar: os avisos dessas formas tambem somem
@@ -1633,10 +1648,10 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
     var rot = document.querySelector('.taxa-total-final span'); if (rot) rot.textContent = semValor ? 'Total (sem a entrega)' : (ret ? 'Total' : 'Total com entrega');
     if (!fixo) return;
     var st = document.getElementById('taxa-status'); if (st) st.innerHTML = '';
-    taxaCalculada = 0; distanciaCalculada = 0;
+    taxaCalculada = fixoV ? parseFloat(cf.entrega_fixo) : 0; distanciaCalculada = 0;
     var itens = 0; try { itens = totalCarrinho(lojaGlobal.id) || 0; } catch (e) {}
-    var v = document.getElementById('taxa-valor'); if (v) v.textContent = ret ? 'Sem taxa' : 'A loja informa';
-    var t = document.getElementById('total-final-val'); if (t) t.textContent = fmtReais(itens);
+    var v = document.getElementById('taxa-valor'); if (v) v.textContent = ret ? 'Sem taxa' : (fixoV ? fmtReais(parseFloat(cf.entrega_fixo)) : 'A loja informa');
+    var t = document.getElementById('total-final-val'); if (t) t.textContent = fmtReais(itens + (fixoV ? parseFloat(cf.entrega_fixo) : 0));
     var bl = document.getElementById('bloco-taxa-resultado'); if (bl) bl.style.display = 'block';
   }
   async function consultarModo(){
