@@ -4145,6 +4145,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     var j = document.getElementById('atend-janela'); if(!j) return;
     if(!est || !est.ativo){ j.style.display='none'; return; }
     var lista = []; try{ lista = await req('GET','/atendente/conversas'); }catch(e){ return; }
+    somChamados(lista);
     if(!lista.length){ j.style.display='none'; return; }
     var nPediu = lista.filter(function(c){ return c.pediu_atendente; }).length;
     var nLoja = lista.filter(function(c){ return c.pausado && !c.pediu_atendente; }).length;
@@ -4165,7 +4166,21 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     }).join('');
     j.style.display = 'block';
   }
+  /* Som quando o cliente pede atendente (ou o robo chama a loja): toca ate a loja assumir, abrir a aba ou devolver */
+  var somVistos = {}, somChamando = [], somTimer = null;
+  function chamando(c){ return c.pediu_atendente || (c.pausado && (c.motivo === 'erro' || c.motivo === 'teto')); }
+  function somChamados(lista){
+    var ch = (lista || []).filter(chamando).map(function(c){ return c.telefone; });
+    Object.keys(somVistos).forEach(function(t){ if (ch.indexOf(t) === -1) delete somVistos[t]; });
+    somChamando = ch.filter(function(t){ return !somVistos[t]; });
+    if (somChamando.length && !somTimer) { tocar(); somTimer = setInterval(function(){ if (!somChamando.length) { clearInterval(somTimer); somTimer = null; return; } tocar(); }, 4000); }
+    if (!somChamando.length && somTimer) { clearInterval(somTimer); somTimer = null; }
+  }
+  function tocar(){ try{ if (typeof _tocarAlerta === 'function') _tocarAlerta(); }catch(e){} }
+  function somVisto(tel){ if (!tel) return; somVistos[tel] = true; somChamando = somChamando.filter(function(t){ return t !== tel; }); }
+  setInterval(function(){ if (est && est.ativo && !document.getElementById('atend-janela')) { req('GET','/atendente/conversas').then(somChamados).catch(function(){}); } }, 15000);
   window.atendAssumir = async function(tel){
+    somVisto(tel);
     try{ await req('POST','/atendente/assumir',{ telefone: tel }); abaAssumidas[tel] = true; atualizarJanela();
       aviso('✅ O robô parou nessa conversa por 30 minutos. O pedido dele abriu no Novo pedido pra você continuar. Quando terminar, toque em "Devolver pro robô".');
       abrirAbaConversa(tel);
@@ -4247,6 +4262,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     renderAbas();
   }
   window.atendAba = function(tel){
+    somVisto(tel);
     if (tel === abaAtual) return;
     abaSnaps[abaAtual || '_novo'] = snap();
     abaAtual = tel;
@@ -4284,6 +4300,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     atualizarJanela();
   };
   window.atendDevolver = async function(tel){
+    somVisto(tel);
     try{ await req('POST','/atendente/devolver',{ telefone: tel }); aviso('🤖 Pronto! O robô volta a atender esse cliente na próxima mensagem dele.'); atualizarJanela(); }catch(e){ aviso(e.message); }
   };
   function ligarJanela(){
