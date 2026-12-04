@@ -136,6 +136,15 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer;border-top:1px solid #2a2a4a;margin-top:8px;padding-top:4px"><input type="checkbox" id="cf-retirada" onchange="_fdCfSalvar()" style="width:18px;height:18px"> <span>Permitir retirada na loja <span style="color:#888">(mostra seu endereço ao cliente)</span></span></label>
 <div id="cf-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;min-height:15px"></div>
 </div>
+<div id="loja-agend-bar" style="margin:8px 20px 0;background:#1a1a2e;border:1px solid #6c5ce7;border-radius:12px;padding:10px 14px">
+<div style="font-size:11px;color:#a29bfe;font-weight:700;text-transform:uppercase;margin-bottom:6px">⏱️ Tempo de preparo e encomendas</div>
+<div style="font-size:12px;color:#aaa;margin-bottom:6px;line-height:1.4">Tempo mínimo pra preparar um pedido:</div>
+<div style="display:flex;gap:6px;align-items:center"><input id="ag-prep-n" type="number" min="0" step="1" placeholder="Ex: 40" style="width:90px;padding:9px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px"><select id="ag-prep-u" style="padding:9px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px"><option value="1">minutos</option><option value="60">horas</option><option value="1440">dias</option></select></div>
+<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer;margin-top:6px"><input type="checkbox" id="ag-ativo" style="width:18px;height:18px"> <span>📅 <b>Todos os meus produtos precisam de agendamento</b> <span style="color:#888">(encomendas: o cliente escolhe dia e hora, respeitando o tempo acima)</span></span></label>
+<div style="font-size:11px;color:#888;line-height:1.5">Os dias e horários de entrega são os do seu <b>Horário automático</b>. Pra agendar só alguns produtos, deixe desmarcado e coloque a antecedência no próprio produto (Cardápio → editar produto).</div>
+<button type="button" onclick="_fdAgSalvar(this)" style="margin-top:8px;background:#6c5ce7;border:none;color:#fff;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">Salvar</button>
+<div id="ag-msg" role="status" style="font-size:12px;margin-top:6px;min-height:15px"></div>
+</div>
 <div id="loja-pix-bar" style="margin:8px 20px 0;background:#0d1f1a;border:1px solid #1a4a3a;border-radius:12px;padding:12px 14px">
 <div style="font-size:11px;color:#888;font-weight:700;text-transform:uppercase;margin-bottom:8px">💳 Configurações de Pagamento Online</div>
 <div style="display:flex;flex-direction:column;gap:8px">
@@ -154,7 +163,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 <div style="margin-bottom:10px;"><label styleh="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Categoria</label><select id="select-cat-produto" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;"><option value="">Escolha uma categoria</option></select></div>
 <div style="margin-bottom:10px;"><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Nome do produto</label><input id="input-nome-produto" type="text" placeholder="Ex: Pizza Calabresa" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;box-sizing:border-box;"/></div>
 <div style="margin-bottom:10px;"><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Descrição</label><textarea id="input-desc-produto" placeholder="Ex: Hambúrguer artesanal com queijo cheddar..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;box-sizing:border-box;resize:vertical;min-height:70px;font-family:inherit;"></textarea></div>
-<div style="margin-bottom:10px;"><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Preço base (R$)</label><input id="input-valor-fixo" type="number" min="0" step="0.01" placeholder="Ex: 40.00" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;box-sizing:border-box;"/></div>
+<div style="margin-bottom:10px;"><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px;">Preço base (R$)</label><input id="input-valor-fixo" type="number" min="0" step="0.01" placeholder="Ex: 40.00" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;box-sizing:border-box;"/><div style="margin-top:10px"><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">📅 Este produto precisa de agendamento? Antecedência mínima <span style="color:#666">(deixe vazio = produto normal, sem agendamento)</span></label><div style="display:flex;gap:6px"><input id="input-prazo-prod" type="number" min="0" step="1" placeholder="Ex: 2" style="flex:1;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;box-sizing:border-box;"/><select id="input-prazo-unid" style="padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px"><option value="1">minutos</option><option value="60">horas</option><option value="1440" selected>dias</option></select></div></div></div>
 <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label style="font-size:12px;color:#aaa;">Foto do produto (opcional)</label><button type="button" id="btn-modo-foto-produto" onclick="alternarModoFotoProduto()" style="background:#2a2a4a;border:1px solid #444;color:#bb86fc;font-size:11px;padding:4px 10px;border-radius:14px;cursor:pointer;font-weight:600;white-space:nowrap">&#128247; Enviar foto</button></div><input id="input-img-produto" type="text" placeholder="Ex: https://i.ibb.co/abc123/imagem.jpg" style="width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;font-size:14px;box-sizing:border-box;"/><input id="input-img-produto-file" type="file" accept="image/*" onchange="onArquivoFotoProduto(this)" style="display:none;width:100%;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#ccc;font-size:13px;box-sizing:border-box;margin-top:2px"/><div id="preview-foto-produto-wrap" style="display:none;margin-top:8px"><img id="preview-foto-produto" style="width:60px;height:60px;border-radius:8px;object-fit:cover;border:1px solid #444"/></div><small style="color:#777;font-size:11px;display:block;margin-top:4px;">Aceita foto (JPG/PNG) — redimensionada automaticamente para 300x300px. Ou cole uma URL de imagem.</small></div>
 <div style="margin-bottom:12px;"><label style="font-size:12px;color:#aaa;display:block;margin-bottom:6px;">Possui variações? <span style="color:#777;font-size:11px;">(sabores, bordas, tamanhos...)</span></label><div style="display:flex;gap:8px;"><button id="btn-var-sim" onclick="toggleVariacoes(true)" style="flex:1;padding:9px;border:1px solid #555;border-radius:8px;font-size:13px;cursor:pointer;background:transparent;color:#aaa;">Sim</button><button id="btn-var-nao" onclick="toggleVariacoes(false)" style="flex:1;padding:9px;border:1px solid #555;border-radius:8px;font-size:13px;cursor:pointer;background:#bb86fc;color:#fff;">Não</button></div></div>
 <div id="sec-grupos-variacao" style="display:none;margin-bottom:12px;">
@@ -987,6 +996,7 @@ if(semSaldo){
 card+='<div style="background:#4a0000;border:1px solid #cc0000;border-radius:10px;padding:12px;margin-bottom:10px;text-align:center"><div style="color:#ff6b6b;font-size:13px;font-weight:700;margin-bottom:4px">&#128683; Saldo insuficiente</div><div style="color:#ffaaaa;font-size:12px">Seu saldo atual e R$ '+saldoAtual.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'. Voce precisa de R$ '+taxaNecessaria.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' para aceitar este pedido.</div></div>';
 card+='<div style="display:flex;gap:10px"><button onclick="recusarSolicitacao('+o.id+')" style="width:100%;padding:13px;background:#fff;border:2px solid #e53935;border-radius:10px;color:#e53935;font-size:14px;font-weight:700;cursor:pointer">&#x274C; Recusar</button></div></div>';
 }else{
+if(parseInt(o.agendado_para,10)>0)card+='<div style="background:#2d1b69;border:2px solid #a29bfe;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px;color:#fff;font-weight:800;text-align:center">&#128197; ENCOMENDA &#8211; entregar '+_fdQuando(o.agendado_para)+'<div style="font-weight:400;font-size:11px;color:#d6d0ff;margin-top:3px">Pelo Flash Drop, o motoboy é chamado 30 min antes da hora marcada.</div></div>';
 var _ehPix=o.tipo_pagamento==='pix_direto'||o.tipo_pagamento==='pix';
 if(_ehPix){card+='<div class="fd-pix-espera" style="background:#fff3cd;border:2px solid #f5a623;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;color:#7a4b00;font-weight:700;text-align:center">&#128184; Aguardando você confirmar que recebeu o Pix<div style="font-weight:400;font-size:11px;margin-top:3px">O pedido fica segurado (não vai pros motoboys nem pro preparo) até você tocar em <b>Recebi o Pix</b>.</div>'+(o.comprovante_em?'<div style="margin-top:6px;background:#1a472a;color:#fff;border-radius:6px;padding:5px;font-size:12px">&#128206; Cliente mandou o comprovante no WhatsApp &#8212; confira no app do banco</div>':'')+'</div>';if(o.comprovante_em)_fdAvisoComprovante(o.id);}
 card+='<div style="display:flex;gap:10px"><button data-id="'+o.id+'" data-pag="'+o.tipo_pagamento+'" onclick="verificarPixAceitarBtn(this)" style="flex:1;padding:13px;background:#1a472a;border:2px solid #27ae60;border-radius:10px;color:#27ae60;font-size:14px;font-weight:700;cursor:pointer">'+(_ehPix?'&#x2705; Recebi o Pix &#8211; aceitar':'&#x2705; Aceitar')+'</button><button onclick="recusarSolicitacao('+o.id+')" style="flex:1;padding:13px;background:#fff;border:2px solid #e53935;border-radius:10px;color:#e53935;font-size:14px;font-weight:700;cursor:pointer">&#x274C; Recusar</button></div></div>';
@@ -997,6 +1007,7 @@ card+='<div style="display:flex;gap:10px"><button data-id="'+o.id+'" data-pag="'
 
 
 function verificarPixAceitarBtn(btn){var id=parseInt(btn.dataset.id);var pag=btn.dataset.pag;verificarPixAceitar(id,pag);}
+function _fdQuando(ms){try{var d=new Date(parseInt(ms,10));return d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});}catch(e){return '';}}
 var _fdComprovAvisados={};
 function _fdAvisoComprovante(id){if(_fdComprovAvisados[id])return;_fdComprovAvisados[id]=true;try{if(typeof _tocarAlerta==='function')_tocarAlerta();}catch(e){}}
 function verificarPixAceitar(id,tipoPagamento){
@@ -1041,7 +1052,7 @@ async function confirmarAceitarSolic(){
   btn.disabled=true;btn.textContent='Aceitando...';
   try{
     var r=await fetch(API+'/orders/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({status:'em_preparo',launch_at:Date.now()+(min*60000),plataforma:'cardapio_aceito',
+    body:JSON.stringify({status:'em_preparo',launch_at:(parseInt(ord.agendado_para,10)>0?Math.max(Date.now()+(min*60000),parseInt(ord.agendado_para,10)-30*60000):Date.now()+(min*60000)),plataforma:'cardapio_aceito',
     valor_total:taxa,valor_motoboy:motoboy,comissao:comm,distancia:ord.distancia||null})});
     if(r.ok){
       fecharModalAceitarSolic();
@@ -1271,6 +1282,9 @@ var method=isEdit?'PUT':'POST';
 var r=await fetch(url,{method:method,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
 var data=await r.json();
 if(r.ok){
+try{var _pid=isEdit?_editProdId:(data&&data.id);var _pv=(document.getElementById('input-prazo-prod')||{}).value;var _pu=parseInt((document.getElementById('input-prazo-unid')||{}).value,10)||1;
+if(_pid){var _tk='';try{_tk=JSON.parse(localStorage.getItem('flashdrop_user')||'{}').token||'';}catch(eTk){}
+await fetch(API+'/agendamento/produto/'+_pid,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tk},body:JSON.stringify({preparo_min:_pv===''||_pv==null?null:Math.round(parseFloat(_pv)*_pu)})});}}catch(ePz){}
 console.log(isEdit?'Produto "'+nome+'" atualizado!':'Produto "'+nome+'" salvo com sucesso!');
 fecharFormNovoProduto();
 loadProdutosLoja();
@@ -1294,6 +1308,7 @@ if(btnSalvar)btnSalvar.textContent='Salvar Alterações';
 document.getElementById('input-nome-produto').value=p.nome||'';
 document.getElementById('input-desc-produto').value=p.descricao||'';
 document.getElementById('input-valor-fixo').value=p.preco||'';
+(function(){var pm=parseInt(p.preparo_min,10);var ip=document.getElementById('input-prazo-prod'),iu=document.getElementById('input-prazo-unid');if(!ip||!iu)return;if(!(pm>0)){ip.value='';iu.value='1440';return;}var un=pm%1440===0?1440:(pm%60===0?60:1);iu.value=String(un);ip.value=pm/un;})();
 document.getElementById('input-img-produto').value=p.foto_url||'';
 var fileProdEdit=document.getElementById('input-img-produto-file');if(fileProdEdit)fileProdEdit.value='';
 var isUploadProdEdit=!!(p.foto_url&&p.foto_url.indexOf('data:')===0);
@@ -3608,6 +3623,26 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
       Array.prototype.forEach.call(document.querySelectorAll('.cf-forma'), function(c){ c.checked = fs.indexOf(c.value) !== -1; });
     }).catch(function(){ bar._ok = false; });
   }
+  // ---------- tempo de preparo e encomendas (agendamento.js) ----------
+  function agCarregar(){
+    var uid = null; try { uid = user && user.id; } catch (eA) {} if (!uid) { setTimeout(agCarregar, 1500); return; }
+    fetch(API_CF + '/agendamento/estado?loja_id=' + uid, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+      var pm = parseInt(j.preparo_min, 10) || 0, un = pm && pm % 1440 === 0 ? 1440 : (pm && pm % 60 === 0 ? 60 : 1);
+      var n = document.getElementById('ag-prep-n'), u = document.getElementById('ag-prep-u'), a = document.getElementById('ag-ativo');
+      if (n) n.value = pm ? pm / un : ''; if (u) u.value = String(un); if (a) a.checked = !!j.ativo;
+    }).catch(function(){});
+  }
+  setTimeout(agCarregar, 1200);
+  window._fdAgSalvar = async function(btn){
+    var m = document.getElementById('ag-msg'); m.style.color = '#c3c6da'; m.textContent = 'Salvando...';
+    var n = parseFloat(document.getElementById('ag-prep-n').value) || 0, u = parseInt(document.getElementById('ag-prep-u').value, 10) || 1;
+    try {
+      var r = await fetch(API_CF + '/agendamento/config', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok() }, body: JSON.stringify({ preparo_min: Math.round(n * u), ativo: document.getElementById('ag-ativo').checked }) });
+      var j = {}; try { j = await r.json(); } catch (eB) {}
+      if (!r.ok) { m.style.color = '#ff9d94'; m.textContent = j.error || 'Não foi possível salvar.'; return; }
+      m.style.color = '#7ee2a0'; m.textContent = 'Salvo!' + (j.ativo ? ' Seus pedidos agora são agendados.' : '');
+    } catch (eC) { m.style.color = '#ff9d94'; m.textContent = 'Sem conexão. Tente de novo.'; }
+  };
   window._fdCfSalvar = async function(){
     var m = document.getElementById('cf-msg');
     m.style.color = '#c3c6da'; m.textContent = 'Salvando...';

@@ -587,6 +587,7 @@ if(!cpf||cpf.replace(/\D/g,'').length<11){fdAlert('Informe um CPF valido.');retu
 var _cf=window._cardapioFechado||{};if(_cf.modo)pag='combinar_loja';var _cfRet=!!_cf.modo&&!!_cf.retirada;var _cfFixoV=!!_cf.modo&&!_cfRet&&_cf.entrega_modo==='fixo'&&parseFloat(_cf.entrega_fixo)>0;var _cfFixo=!!_cf.modo&&(_cfRet||_cf.entrega_modo==='sem_valor'||_cfFixoV);
 var _cfForma=_cf.modo?((document.getElementById('cf-forma')||{}).value||''):'';var _cfTroco=_cfForma==='dinheiro'?(parseFloat(String((document.getElementById('cf-troco')||{}).value||'').replace(',','.'))||0):0;
 if(_cf.modo&&(_cf.formas||[]).length&&!_cfForma){fdAlert('Escolha como você vai pagar.');return;}
+if(window._agendPrecisa&&window._agendPrecisa()>=0&&!window._agendQuando()){fdAlert('Escolha o dia e o horário de entrega da sua encomenda.');var _agb=document.getElementById('ag-box');if(_agb&&_agb.scrollIntoView)_agb.scrollIntoView({behavior:'smooth',block:'center'});return;}
 if(!_cfRet){
 if(!rua){fdAlert('Informe a rua de entrega.');return;}
 if(!numero){fdAlert('Informe o numero.');return;}
@@ -661,7 +662,7 @@ tipo_pagamento:'pix',
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
 obs_coleta:'Itens: '+itens+_obsPromo,
 obs_entrega_loja:obs_entrega||null,
-plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,
+plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,agendado_para:(window._agendQuando?window._agendQuando():0)||undefined,produtos_ids:getCarrinho(lojaGlobal.id).map(function(i){return i.id;}),
 status:'pendente',
 complemento_coleta:null,
 complemento_entrega:complemento||null,
@@ -706,7 +707,7 @@ tipo_pagamento:pag,
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
 obs_coleta:'Itens: '+itens+_obsPromo,
 obs_entrega_loja:obs_entrega||null,
-plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,
+plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,agendado_para:(window._agendQuando?window._agendQuando():0)||undefined,produtos_ids:getCarrinho(lojaGlobal.id).map(function(i){return i.id;}),
 status:'pendente',
 complemento_coleta:null,
 complemento_entrega:complemento||null,
@@ -1710,6 +1711,77 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
   // o modo depende da loja carregada: consulta assim que ela estiver pronta
   var _espera = setInterval(function(){ if (window._cardapioFechado) { clearInterval(_espera); return; } if (typeof lojaGlobal !== 'undefined' && lojaGlobal) atualizar(); }, 1000);
   window._funcionamento = { consultar: consultarFuncionamento, atualizar: atualizar, mensagem: msgCliente };
+})();
+</script>
+<script>
+/* ===== Encomendas: dia e hora de entrega (agendamento.js no servidor) =====
+   So aparece quando o carrinho tem produto com antecedencia ou a loja marcou "todos precisam de agendamento".
+   Horarios = os do "Horario automatico" da loja; o primeiro horario respeita o maior prazo do carrinho. */
+(function(){
+  var API_AG = 'https://flashdrop-backend-production.up.railway.app', est = null, chave = '';
+  var DIAS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  function loja(){ try { return (typeof lojaGlobal !== 'undefined' && lojaGlobal) ? lojaGlobal : null; } catch (e) { return null; } }
+  function prazo(){
+    if (!est || !loja()) return -1;
+    var p = est.ativo ? (parseInt(est.preparo_min, 10) || 0) : -1;
+    var c = []; try { c = getCarrinho(loja().id) || []; } catch (e) {}
+    c.forEach(function(i){ var v = est.produtos && est.produtos[i.id]; if (v !== undefined && v !== null && v > p) p = v; });
+    return est.tem_horario ? p : -1;
+  }
+  window._agendPrecisa = prazo;
+  function br(ms){ return new Date(ms - 3 * 3600000); }
+  function msDe(y, mo, d, hm){ var x = hm.split(':'); return Date.UTC(y, mo, d, parseInt(x[0], 10) + 3, parseInt(x[1], 10)); }
+  function slotsDoDia(y, mo, d, minimo){
+    var dow = new Date(Date.UTC(y, mo, d)).getUTCDay(), out = [];
+    (est.horarios[dow] || []).forEach(function(t){
+      if (!t || !t.abertura || !t.fechamento) return;
+      var ini = t.abertura, fim = t.abertura < t.fechamento ? t.fechamento : '23:59';
+      var a = ini.split(':'), mins = parseInt(a[0], 10) * 60 + parseInt(a[1], 10), f = fim.split(':'), fm = parseInt(f[0], 10) * 60 + parseInt(f[1], 10);
+      mins = Math.ceil(mins / 30) * 30;
+      for (; mins <= fm; mins += 30) { var hm = String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'); var ms = msDe(y, mo, d, hm); if (ms >= minimo && out.indexOf(hm) === -1) out.push(hm); }
+    });
+    return out.sort();
+  }
+  function textoPrazo(m){ if (m <= 0) return ''; if (m % 1440 === 0) return (m / 1440) + (m === 1440 ? ' dia' : ' dias'); if (m % 60 === 0) return (m / 60) + (m === 60 ? ' hora' : ' horas'); return m + ' min'; }
+  function montar(){
+    var p = prazo(), box = document.getElementById('ag-box');
+    var sel = document.getElementById('ch-pag'); var sec = sel && sel.closest ? sel.closest('.secao-checkout') : null;
+    if (!box && sec && sec.parentNode) { box = document.createElement('div'); box.id = 'ag-box'; box.className = 'secao-checkout'; sec.parentNode.insertBefore(box, sec); }
+    if (!box) return;
+    if (p < 0) { box.style.display = 'none'; box.innerHTML = ''; chave = ''; return; }
+    var minimo = Date.now() + p * 60000, k = p + '|' + Math.floor(Date.now() / 600000);
+    if (k === chave) return; chave = k;
+    var diaSel = (document.getElementById('ag-dia') || {}).value || '', horaSel = (document.getElementById('ag-hora') || {}).value || '';
+    var opts = [], hoje = br(Date.now());
+    for (var i = 0; i <= (est.max_dias || 60); i++) {
+      var d = new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() + i));
+      var sl = slotsDoDia(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), minimo);
+      if (sl.length) opts.push({ v: d.toISOString().slice(0, 10), t: DIAS[d.getUTCDay()] + ', ' + String(d.getUTCDate()).padStart(2, '0') + '/' + String(d.getUTCMonth() + 1).padStart(2, '0'), sl: sl });
+    }
+    window._agendOpts = opts;
+    box.style.display = '';
+    box.innerHTML = '<h4>&#128197; Quando entregar?</h4>' + (p > 0 ? '<div style="font-size:13px;color:#ffd27a;margin-bottom:8px">A loja precisa de pelo menos <b>' + textoPrazo(p) + '</b> pra preparar.</div>' : '') +
+      (opts.length ? '<div class="form-group"><label>Dia <span class="req">*</span></label><select id="ag-dia" onchange="_agendHoras()"><option value="">-- Escolha o dia --</option>' + opts.map(function(o){ return '<option value="' + o.v + '"' + (o.v === diaSel ? ' selected' : '') + '>' + o.t + '</option>'; }).join('') + '</select></div>' +
+        '<div class="form-group"><label>Horário <span class="req">*</span></label><select id="ag-hora"><option value="">-- Escolha o dia primeiro --</option></select></div>'
+        : '<div style="color:#ff9d94">A loja não tem horário disponível pra entrega nos próximos dias.</div>');
+    if (diaSel) { window._agendHoras(); var hs = document.getElementById('ag-hora'); if (hs && horaSel) hs.value = horaSel; }
+  }
+  window._agendHoras = function(){
+    var d = (document.getElementById('ag-dia') || {}).value, hs = document.getElementById('ag-hora'); if (!hs) return;
+    var o = (window._agendOpts || []).find(function(x){ return x.v === d; });
+    hs.innerHTML = o ? '<option value="">-- Escolha o horário --</option>' + o.sl.map(function(h){ return '<option value="' + h + '">' + h + '</option>'; }).join('') : '<option value="">-- Escolha o dia primeiro --</option>';
+  };
+  window._agendQuando = function(){
+    if (prazo() < 0) return 0;
+    var d = (document.getElementById('ag-dia') || {}).value, h = (document.getElementById('ag-hora') || {}).value; if (!d || !h) return 0;
+    var x = d.split('-'); return msDe(parseInt(x[0], 10), parseInt(x[1], 10) - 1, parseInt(x[2], 10), h);
+  };
+  async function carregar(){
+    var l = loja(); if (!l) { setTimeout(carregar, 800); return; }
+    try { var r = await fetch(API_AG + '/agendamento/estado?loja_id=' + encodeURIComponent(l.id), { cache: 'no-store' }); est = await r.json(); } catch (e) { setTimeout(carregar, 5000); return; }
+    setInterval(montar, 1500); montar();
+  }
+  carregar();
 })();
 </script>
 </body>
