@@ -4033,6 +4033,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
 <style>
 @keyframes fdAtendPisca { 0%,100% { background:#c62828; border-color:#ffeb3b; color:#fff; } 50% { background:#f9a825; border-color:#c62828; color:#1a1a1a; } }
 #atend-faixa.pisca { animation: fdAtendPisca 0.9s infinite; }
+.atend-aba.pisca { animation: fdAtendPisca 0.9s infinite; }
 </style>
 <div id="atend-janela" style="display:none;position:fixed;left:12px;bottom:16px;z-index:9997;background:#1a1a2e;border:2px solid #25D366;border-radius:12px;padding:8px 12px;max-width:300px;max-height:60vh;overflow-y:auto;box-shadow:0 4px 18px rgba(0,0,0,.6);font-size:13px;color:#ddd;"></div>
 <script>
@@ -4165,8 +4166,119 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     j.style.display = 'block';
   }
   window.atendAssumir = async function(tel){
-    try{ await req('POST','/atendente/assumir',{ telefone: tel }); aviso('✅ O robô parou nessa conversa por 30 minutos. Continue pelo seu WhatsApp. Quando terminar, toque em "Devolver pro robô".'); atualizarJanela(); }catch(e){ aviso(e.message); }
+    try{ await req('POST','/atendente/assumir',{ telefone: tel }); abaAssumidas[tel] = true; atualizarJanela();
+      aviso('✅ O robô parou nessa conversa por 30 minutos. O pedido dele abriu no Novo pedido pra você continuar. Quando terminar, toque em "Devolver pro robô".');
+      abrirAbaConversa(tel);
+    }catch(e){ aviso(e.message); }
   };
+
+  /* ===== Abas no "Novo pedido": uma por conversa do robô, preenchendo o pedido ao vivo ===== */
+  var abaAtual = '', abaConversas = [], abaAssumidas = {}, abaUltimo = {}, abaSnaps = {}, abaTimer = null, abaUltEnd = {};
+  var CAMPOS_ABA = ['client','dest-rua','dest-numero','dest-complemento','dest-bairro','dest-cidade','dest','valorPedido','valorCartaoAprox','tipoPagamento'];
+  function modalAberto(){ var m = document.getElementById('modal-order'); return !!(m && m.style.display === 'block'); }
+  function barraAbas(){
+    var b = document.getElementById('atend-abas'); if (b) return b;
+    var f = document.getElementById('orderForm'); if (!f) return null;
+    b = document.createElement('div'); b.id = 'atend-abas';
+    b.style.cssText = 'display:none;margin:0 0 16px;padding:8px;background:#0f2e1a;border:1px solid #25D366;border-radius:12px;';
+    f.parentNode.insertBefore(b, f); return b;
+  }
+  function telefoneForm(){ return Array.prototype.map.call(document.querySelectorAll('.phone-box'), function(x){ return x.value; }).join(''); }
+  function snap(){ var o = {}; CAMPOS_ABA.forEach(function(id){ var el = document.getElementById(id); if (el) o[id] = el.value; }); o._tel = telefoneForm(); o._itens = JSON.parse(JSON.stringify(window.pedidoItens || (typeof pedidoItens!=='undefined'?pedidoItens:[]))); o._pagLbl = (document.getElementById('customPagLabel')||{}).innerHTML; return o; }
+  function restaurar(o){
+    CAMPOS_ABA.forEach(function(id){ var el = document.getElementById(id); if (el) el.value = (o && o[id]) || ''; });
+    if (typeof _fdFillPhoneBoxes === 'function') _fdFillPhoneBoxes((o && o._tel) || '');
+    try{ pedidoItens = (o && o._itens) || []; renderItensPedidoLista(); }catch(e){}
+    var l = document.getElementById('customPagLabel'); if (l) l.innerHTML = (o && o._pagLbl) || '-- Selecione --';
+    try{ var sel = document.getElementById('tipoPagamento'); if (sel) sel.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+    var cr = document.getElementById('calc-result'); if (cr) cr.style.display = 'none';
+    var sb = document.getElementById('submitBtn'); if (sb){ sb.disabled = true; sb.style.opacity = '0.4'; }
+  }
+  var PAG_FORM = { dinheiro:'dinheiro', pix_direto:'pix_direto', cartao:'cartao_aproximacao', cartao_aproximacao:'cartao_aproximacao', cartao_credito:'maquina', cartao_debito:'maquina' };
+  function preencher(tel, r, forcar){
+    if (!r) return;
+    var chave = JSON.stringify(r); if (!forcar && abaUltimo[tel] === chave) return; abaUltimo[tel] = chave;
+    var set = function(id, v){ var el = document.getElementById(id); if (el) el.value = v || ''; };
+    set('client', r.nome || '');
+    if (typeof _fdFillPhoneBoxes === 'function') _fdFillPhoneBoxes(String(tel || '').replace(/\D/g,''));
+    try{ pedidoItens = (r.itens || []).map(function(i, k){ return { uid: 'wa' + k + '_' + Date.now(), id: i.id, nome: i.nome, preco: i.preco, adicionais: i.adicionais || [], obs: i.obs || '' }; }); renderItensPedidoLista(); }catch(e){}
+    var mudouEnd = false;
+    if (r.end) {
+      set('dest-rua', r.end.rua); set('dest-numero', r.end.numero); set('dest-complemento', [r.end.complemento, r.end.ref ? 'Ref.: ' + r.end.ref : ''].filter(Boolean).join(' - ')); set('dest-bairro', r.end.bairro); set('dest-cidade', r.end.cidade || 'Caxias do Sul');
+      try{ if (typeof buildDest === 'function') buildDest(); }catch(e){}
+      var ce = [r.end.rua, r.end.numero, r.end.bairro, r.end.lat, r.end.lng].join('|'); mudouEnd = abaUltEnd[tel] !== ce; abaUltEnd[tel] = ce;
+    }
+    var pv = PAG_FORM[r.pag];
+    if (pv) { var op = document.querySelector('.pag-opt[data-value="' + pv + '"]'); if (op && typeof selectPagOption === 'function') selectPagOption(op); }
+    try{ if (typeof atualizarValorPedidoFromItens === 'function') atualizarValorPedidoFromItens(); }catch(e){}
+    if (r.end && r.end.rua && r.end.numero && (mudouEnd || forcar) && typeof calculateFee === 'function') { try{ calculateFee(); }catch(e){} }
+  }
+  function renderAbas(){
+    var b = barraAbas(); if (!b) return;
+    if (!est || !est.ativo || !modalAberto()) { b.style.display = 'none'; return; }
+    if (abaAtual && !abaConversas.some(function(c){ return c.telefone === abaAtual; })) { abaAtual = ''; }
+    var bt = function(tel, txt, pisca, sub){
+      var on = abaAtual === tel;
+      return '<button type="button" class="atend-aba' + (pisca && !on ? ' pisca' : '') + '" onclick="atendAba(\'' + esc(tel) + '\')" style="flex:0 0 auto;max-width:190px;text-align:left;padding:7px 10px;border-radius:9px 9px 3px 3px;border:1px solid ' + (on ? '#25D366' : '#2a4a35') + ';background:' + (on ? '#25D366' : '#16241b') + ';color:' + (on ? '#000' : '#ddd') + ';font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + txt + (sub ? '<br><span style="font-weight:400;font-size:10px;">' + sub + '</span>' : '') + '</button>';
+    };
+    var h = '<div style="font-size:11px;color:#9fdcb4;margin-bottom:6px;">🤖 Conversas do robô – o pedido vai se preenchendo sozinho. Toque pra trocar.</div><div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;">' + bt('', '📝 Novo', false, 'em branco');
+    abaConversas.forEach(function(c){
+      var st = c.pediu_atendente ? '🙋 pediu atendente' : (c.pausado || abaAssumidas[c.telefone] ? '👤 você atendendo' : '🤖 robô montando');
+      var n = (c.rascunho && c.rascunho.itens || []).length;
+      h += bt(c.telefone, esc(c.nome || telFmt(c.telefone)), c.pediu_atendente, (c.nome ? telFmt(c.telefone) + ' · ' : '') + st + (n ? ' · 🛒' + n : ''));
+    });
+    h += '</div>';
+    if (abaAtual) {
+      var c = abaConversas.find(function(x){ return x.telefone === abaAtual; }) || {};
+      var assumida = c.pausado || abaAssumidas[abaAtual];
+      h += '<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:#ddd;">' + (assumida
+        ? '<span>👤 Você assumiu: o robô está parado nessa conversa. Complete o pedido e finalize.</span>'
+        : '<span style="flex:1;">🤖 O robô está montando com o cliente. Quer continuar você?</span><button type="button" onclick="atendAbaAssumir()" style="background:#25D366;color:#000;border:none;border-radius:8px;padding:6px 10px;font-weight:800;cursor:pointer;">✋ Assumir e continuar</button>') + '</div>';
+    }
+    b.innerHTML = h; b.style.display = (abaConversas.length || abaAtual) ? 'block' : 'none';
+  }
+  async function atualizarAbas(){
+    if (!est || !est.ativo || !modalAberto()) { renderAbas(); return; }
+    try{ abaConversas = await req('GET','/atendente/conversas'); }catch(e){ return; }
+    if (abaAtual) {
+      var c = abaConversas.find(function(x){ return x.telefone === abaAtual; });
+      if (c && !c.pausado && !abaAssumidas[abaAtual]) preencher(abaAtual, c.rascunho, false);
+    }
+    renderAbas();
+  }
+  window.atendAba = function(tel){
+    if (tel === abaAtual) return;
+    abaSnaps[abaAtual || '_novo'] = snap();
+    abaAtual = tel;
+    var guardado = abaSnaps[tel || '_novo'];
+    if (!tel) restaurar(guardado || null);
+    else {
+      var c = abaConversas.find(function(x){ return x.telefone === tel; });
+      if ((c && c.pausado) || abaAssumidas[tel]) { if (guardado) restaurar(guardado); else preencher(tel, c && c.rascunho, true); }
+      else { abaUltimo[tel] = null; abaUltEnd[tel] = null; preencher(tel, c && c.rascunho, true); }
+    }
+    renderAbas();
+  };
+  window.atendAbaAssumir = async function(){
+    var tel = abaAtual; if (!tel) return;
+    try{ await req('POST','/atendente/assumir',{ telefone: tel }); abaAssumidas[tel] = true; aviso('✋ Você assumiu. O robô parou nessa conversa; continue com o cliente pelo seu WhatsApp e finalize aqui.'); atualizarJanela(); }catch(e){ aviso(e.message); }
+    atualizarAbas();
+  };
+  async function abrirAbaConversa(tel){
+    if (!modalAberto() && typeof openModal === 'function') openModal();
+    try{ abaConversas = await req('GET','/atendente/conversas'); }catch(e){}
+    abaAtual = ''; window.atendAba(tel);
+  }
+  // Abre/fecha o Novo pedido: liga o relogio das abas
+  setInterval(function(){
+    if (modalAberto() && est && est.ativo) { if (!abaTimer) { abaTimer = true; atualizarAbas(); } }
+    else if (abaTimer) { abaTimer = null; abaAtual = ''; abaSnaps = {}; abaUltimo = {}; abaUltEnd = {}; renderAbas(); }
+  }, 700);
+  setInterval(function(){ if (abaTimer) atualizarAbas(); }, 5000);
+  // Loja finalizou o pedido de uma aba: o robo para nessa conversa
+  document.addEventListener('submit', function(ev){
+    if (ev.target && ev.target.id === 'orderForm' && abaAtual && !abaAssumidas[abaAtual]) { var t = abaAtual; abaAssumidas[t] = true; req('POST','/atendente/assumir',{ telefone: t }).catch(function(){}); }
+  }, true);
   window.atendJanelaToggle = function(){
     try{ localStorage.setItem('atend_janela_aberta', localStorage.getItem('atend_janela_aberta') === '1' ? '0' : '1'); }catch(e){}
     atualizarJanela();
