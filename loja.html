@@ -3439,8 +3439,14 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     if (!o.so_cardapio_aceito_em) return h + '<div class="fd-cf-oculto">Recusado sem aceitar: os detalhes não foram liberados e nada foi cobrado.</div></div>';
     if (!o.so_cardapio_retirada) h += '<div class="fd-cf-linha"><b>📍 Entrega:</b> ' + e(o.endereco_entrega || '—') + (o.complemento_entrega && String(o.endereco_entrega || '').indexOf(o.complemento_entrega) === -1 ? ' — ' + e(o.complemento_entrega) : '') + '</div>';
     if (o.obs_coleta) h += '<div class="fd-cf-linha"><b>🧾 Itens:</b> ' + e(String(o.obs_coleta).replace(/^Itens:\s*/, '')) + '</div>';
-    if (o.obs_entrega_loja) h += '<div class="fd-cf-linha"><b>💬 Observação:</b> ' + e(o.obs_entrega_loja) + '</div>';
-    h += '<div class="fd-cf-linha"><b>💰 Pagamento:</b> ' + e(PAG[o.tipo_pagamento] || o.tipo_pagamento || '—') + '</div>';
+    // Pedido do atendente do WhatsApp: a forma que o cliente escolheu vem na observacao ("💰 Cliente vai pagar: X")
+    var _obs = String(o.obs_entrega_loja || ''), _pagCli = '';
+    var _mp = _obs.match(/💰 Cliente vai pagar: ([^|]+?)\s*(\||$)/);
+    if (_mp) { _pagCli = _mp[1].trim(); _obs = _obs.replace(_mp[0], '').replace(/^\s*\|\s*/, '').trim(); }
+    var _mt = _obs.match(/Troco para (R\$\s*[\d.,]+)\s*(\||$)/);
+    if (_pagCli && _mt) { _pagCli += ' (troco pra ' + _mt[1] + ')'; _obs = _obs.replace(_mt[0], '').replace(/^\s*\|\s*/, '').replace(/\|\s*$/, '').trim(); }
+    if (_obs) h += '<div class="fd-cf-linha"><b>💬 Observação:</b> ' + e(_obs) + '</div>';
+    h += '<div class="fd-cf-linha"><b>💰 Pagamento:</b> ' + (_pagCli ? '<b style="color:#2ecc71;">' + e(_pagCli) + '</b>' : e(PAG[o.tipo_pagamento] || o.tipo_pagamento || '—')) + '</div>';
     if (o.tipo_pagamento === 'pix') h += '<div class="fd-cf-oculto">Confira no seu Mercado Pago se o PIX foi pago antes de preparar.</div>';
     var itens = parseFloat(o.valor_pedido) || 0, frete = parseFloat(o.so_cardapio_frete) || 0, semFrete = !o.so_cardapio_retirada && o.so_cardapio_frete == null;
     h += '<div class="fd-cf-valores"><div><span>Itens</span><span>' + fmt(itens) + '</span></div>' + (o.so_cardapio_retirada ? '' : '<div><span>Entrega</span><span>' + (semFrete ? 'a informar' : fmt(frete)) + '</span></div>') + '<div class="fd-cf-total"><span>' + (semFrete ? 'Total (sem a entrega)' : 'Total do cliente') + '</span><span>' + fmt(itens + frete) + '</span></div></div>';
