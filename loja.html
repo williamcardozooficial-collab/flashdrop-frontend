@@ -4064,9 +4064,20 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
         '<div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#25D366;font-size:14px;">🤖 Atendente no WhatsApp: LIGADO</b>'+
         '<input type="checkbox" checked onchange="atendLigar(this.checked, this)" style="width:22px;height:22px;accent-color:#25D366;"></div>'+
         '<div style="color:#aaa;font-size:12px;margin-top:6px;line-height:1.5;">Responde sozinho quando seu cardápio está <b>aberto</b>, só em conversa privada. Se você responder um cliente pelo celular, o robô para naquela conversa por 30 minutos (ou até você tocar em "Devolver pro robô"). '+
-        (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,10 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div></div>';
+        (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,10 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div>'+
+        '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #1f5c35;"><b style="color:#fff;font-size:13px;">💰 Formas de pagamento que o robô oferece:</b>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:13px;color:#ddd;">'+
+        atendChk('dinheiro','💵 Dinheiro')+atendChk('cartao','💳 Cartão')+atendChk('pix','💸 Pix')+'</div>'+
+        '<div style="color:#aaa;font-size:11px;margin-top:6px;line-height:1.5;">Se o cliente escolher <b>Pix</b>, o robô já manda o valor com o <b>copia e cola e o QR Code</b> (R$ 0,50 por Pix, igual à Confirmação Premium).'+
+        (est.pix_tem_chave?'':' <b style="color:#ffb547;">⚠️ Cadastre sua chave Pix na Confirmação Premium (tela do 🤖 WhatsApp Bot) pra opção Pix aparecer.</b>')+'</div></div></div>';
     }
   }
+  function atendChk(id, nome){ var on = (est.formas||[]).indexOf(id)!==-1; return '<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="atend-forma" value="'+id+'"'+(on?' checked':'')+' onchange="atendFormas(this)" style="width:18px;height:18px;accent-color:#25D366;">'+nome+'</label>'; }
+  window.atendFormas = async function(el){
+    var fs = Array.prototype.slice.call(document.querySelectorAll('.atend-forma')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+    try{ est = await req('POST','/atendente/config',{ formas: fs }); render(); }
+    catch(e){ if(el) el.checked = !el.checked; aviso(e.message); }
+  };
   async function carregar(){ try{ est = await req('GET','/atendente/config'); render(); ligarJanela(); }catch(e){} }
   window.atendLigar = async function(ligar, el){
     try{
