@@ -3901,12 +3901,11 @@ window._cfNovoPedidoLoja = async function(){
 
     <div style="background:#2a2410;border:1px solid #ffb547;border-radius:10px;padding:10px 12px;margin-bottom:14px;color:#ffe0a3;font-size:12px;line-height:1.5;">
       <b>🛡️ Pra proteger o seu número do WhatsApp</b><br>
-      O WhatsApp pode bloquear números que mandam muitas mensagens de uma vez. Por isso o sistema:<br>
-      • manda <b>uma mensagem a cada 30 segundos</b>, devagar;<br>
-      • manda no máximo <b>150 mensagens por dia</b>;<br>
+      O WhatsApp pode bloquear números que mandam muitas mensagens pra muita gente. Por isso o sistema:<br>
+      • manda <b>uma mensagem por vez</b>, com um intervalo diferente entre elas (de 1 a 30 segundos), pra não parecer robô;<br>
       • coloca no fim <b>"Responda SAIR para não receber mais"</b> (quem responder SAIR sai da lista sozinho);<br>
       • só manda com a <b>sua loja aberta</b>, a partir do horário que você escolher.<br>
-      Dica: mande pra quem já é seu cliente e evite repetir promoção todo dia.
+      <b>Quanto mais mensagens, maior o risco de bloqueio.</b> Mande pra quem já é seu cliente e evite repetir promoção todo dia.
     </div>
 
     <label style="color:#aaa;font-size:12px;">⏰ Horário de envio das mensagens automáticas</label>
@@ -4000,8 +3999,8 @@ window._cfNovoPedidoLoja = async function(){
     if(document.getElementById('msgcli-promo-agendar').checked){ var v = document.getElementById('msgcli-promo-quando').value; if(!v) return aviso('Escolha a data e a hora.'); quando = new Date(v).getTime(); }
     try{
       var calc = await req('POST','/msg-clientes/promocao',{ texto: texto, excluir: excluir, quando: quando, so_calcular: true });
-      var min = Math.ceil(calc.clientes*30/60);
-      if(!await confirma('Enviar a promoção pra '+calc.clientes+' cliente(s)?\n\nCusto: R$ '+calc.custo.toFixed(2).replace('.',',')+' (R$ 0,20 cada)\n'+(quando?'Começa em '+new Date(quando).toLocaleString('pt-BR')+'.':'Começa agora, com a loja aberta.')+'\nLeva uns '+min+' minuto(s) pra sair tudo (1 a cada 30s).')) return;
+      var min = Math.max(1, Math.ceil(calc.clientes*16/60));
+      if(!await confirma('Enviar a promoção pra '+calc.clientes+' cliente(s)?\n\nCusto: R$ '+calc.custo.toFixed(2).replace('.',',')+' (R$ 0,20 cada)\n'+(quando?'Começa em '+new Date(quando).toLocaleString('pt-BR')+'.':'Começa agora, com a loja aberta.')+'\nLeva uns '+min+' minuto(s) pra sair tudo (uma por vez, de 1 a 30s entre elas).')) return;
       var r = await req('POST','/msg-clientes/promocao',{ texto: texto, excluir: excluir, quando: quando });
       resumo(r); document.getElementById('msgcli-promo-texto').value = '';
       aviso('✅ Promoção na fila: '+r.clientes+' mensagem(ns).');
