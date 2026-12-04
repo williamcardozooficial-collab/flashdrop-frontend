@@ -4063,7 +4063,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
       box.innerHTML = '<div style="background:#0f2e1a;border:1px solid #25D366;border-radius:12px;padding:12px;margin-bottom:14px;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#25D366;font-size:14px;">🤖 Atendente no WhatsApp: LIGADO</b>'+
         '<input type="checkbox" checked onchange="atendLigar(this.checked, this)" style="width:22px;height:22px;accent-color:#25D366;"></div>'+
-        '<div style="color:#aaa;font-size:12px;margin-top:6px;line-height:1.5;">Responde sozinho quando seu cardápio está <b>aberto</b>, só em conversa privada. Se você responder um cliente pelo celular, o robô para naquela conversa. '+
+        '<div style="color:#aaa;font-size:12px;margin-top:6px;line-height:1.5;">Responde sozinho quando seu cardápio está <b>aberto</b>, só em conversa privada. Se você responder um cliente pelo celular, o robô para naquela conversa por 30 minutos (ou até você tocar em "Devolver pro robô"). '+
         (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,10 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div></div>';
     }
   }
@@ -4082,16 +4082,20 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     var lista = []; try{ lista = await req('GET','/atendente/conversas'); }catch(e){ return; }
     if(!lista.length){ j.style.display='none'; return; }
     j.innerHTML = '<div style="font-weight:800;color:#25D366;margin-bottom:6px;">🤖 Atendente no WhatsApp</div>' + lista.map(function(c){
-      var rot = c.pediu_atendente ? '<span style="color:#ffb547;font-weight:800;">🙋 Pediu atendente</span>' : 'Atendendo';
+      var rot = c.pediu_atendente ? '<span style="color:#ffb547;font-weight:800;">🙋 Pediu atendente</span>' : (c.pausado ? '<span style="color:#bb86fc;font-weight:700;">👤 Loja atendendo</span>' : '🤖 Robô atendendo');
+      var btDev = '<button onclick="atendDevolver(\''+esc(c.telefone)+'\')" style="background:#bb86fc;color:#000;border:none;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;">Devolver pro robô</button>';
       return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #2a2a4a;">'+
         '<div>'+rot+'<br><b>'+esc(c.nome||telFmt(c.telefone))+'</b>'+(c.nome?' <span style="color:#888;font-size:11px;">'+telFmt(c.telefone)+'</span>':'')+'</div>'+
-        (c.pediu_atendente?'<a href="https://wa.me/'+String(c.telefone).replace(/\D/g,'')+'" target="_blank" style="background:#25D366;color:#000;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;text-decoration:none;">Abrir</a>':
+        (c.pausado ? '<div style="display:flex;flex-direction:column;gap:4px;">'+(c.pediu_atendente?'<a href="https://wa.me/'+String(c.telefone).replace(/\D/g,'')+'" target="_blank" style="background:#25D366;color:#000;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;text-decoration:none;text-align:center;">Abrir</a>':'')+btDev+'</div>' :
         '<button onclick="atendAssumir(\''+esc(c.telefone)+'\')" style="background:#25D366;color:#000;border:none;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;">Assumir</button>')+'</div>';
     }).join('');
     j.style.display = 'block';
   }
   window.atendAssumir = async function(tel){
-    try{ await req('POST','/atendente/assumir',{ telefone: tel }); aviso('✅ O robô parou nessa conversa. Continue pelo seu WhatsApp.'); atualizarJanela(); }catch(e){ aviso(e.message); }
+    try{ await req('POST','/atendente/assumir',{ telefone: tel }); aviso('✅ O robô parou nessa conversa por 30 minutos. Continue pelo seu WhatsApp. Quando terminar, toque em "Devolver pro robô".'); atualizarJanela(); }catch(e){ aviso(e.message); }
+  };
+  window.atendDevolver = async function(tel){
+    try{ await req('POST','/atendente/devolver',{ telefone: tel }); aviso('🤖 Pronto! O robô volta a atender esse cliente na próxima mensagem dele.'); atualizarJanela(); }catch(e){ aviso(e.message); }
   };
   function ligarJanela(){
     if(est && est.ativo){ if(!timerJanela){ atualizarJanela(); timerJanela = setInterval(atualizarJanela, 15000); } }
