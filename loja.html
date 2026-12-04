@@ -1681,7 +1681,7 @@ async function abrirHistoricoCredito(){
       lista.innerHTML='<div style="text-align:center;color:#666;padding:20px">Nenhum evento nos ultimos 7 dias.</div>';
       return;
     }
-    var tipoLabel={emprestimo_pagamento:'🏦 Pagamento de empréstimo',emprestimo_parcela:'🏦 Parcela do empréstimo',taxa_cardapio_fechado:'🧾 Taxa cardápio fora do horário',recebimento_dinheiro:'💵 Recebimento dinheiro',estorno:'↩️ Estorno',debito_pedido:'📤 Debito pedido',debito_cardapio:'📤 Debito cardapio',recarga_mp:'💰 Recarga via PIX',pagamento_motoboy:'🛵 Motoboy pagou (aceito)',pagamento_motoboy_recusado:'🚫 Motoboy pagou (recusado)',ajuste_admin_credito:'➕ Ajuste do admin (crédito)',ajuste_admin_debito:'➖ Ajuste do admin (débito)',taxa_cancelamento:'⚠️ Taxa de Cancelamento',ajuste_pedido:'⚙️ Ajuste de pedido',saque:'🏦 Saque aprovado',pagamento_devido_motoboy:'🤝 Pagamento recebido do motoboy',premium_cobranca_pix:'⭐ Premium Cobrança Pix (mensalidade)',premium_confirmacao_whatsapp:'⭐ Confirmação no WhatsApp',premium_mensagem_cliente:'⭐ Mensagem pro cliente'};
+    var tipoLabel={emprestimo_pagamento:'🏦 Pagamento de empréstimo',emprestimo_parcela:'🏦 Parcela do empréstimo',taxa_cardapio_fechado:'🧾 Taxa cardápio fora do horário',recebimento_dinheiro:'💵 Recebimento dinheiro',estorno:'↩️ Estorno',debito_pedido:'📤 Debito pedido',debito_cardapio:'📤 Debito cardapio',recarga_mp:'💰 Recarga via PIX',pagamento_motoboy:'🛵 Motoboy pagou (aceito)',pagamento_motoboy_recusado:'🚫 Motoboy pagou (recusado)',ajuste_admin_credito:'➕ Ajuste do admin (crédito)',ajuste_admin_debito:'➖ Ajuste do admin (débito)',taxa_cancelamento:'⚠️ Taxa de Cancelamento',ajuste_pedido:'⚙️ Ajuste de pedido',saque:'🏦 Saque aprovado',pagamento_devido_motoboy:'🤝 Pagamento recebido do motoboy',premium_cobranca_pix:'⭐ Premium Cobrança Pix (mensalidade)',premium_confirmacao_whatsapp:'⭐ Confirmação no WhatsApp',premium_mensagem_cliente:'⭐ Mensagem pro cliente',premium_atendente_whatsapp:'🤖 Atendente WhatsApp'};
     var tipoColor={recebimento_dinheiro:'#27ae60',estorno:'#f39c12',debito_pedido:'#e53935',debito_cardapio:'#e53935',recarga_mp:'#27ae60',pagamento_motoboy:'#e53935',pagamento_motoboy_recusado:'#888',ajuste_admin_credito:'#27ae60',ajuste_admin_debito:'#e53935',taxa_cancelamento:'#e53935'};
     var saldo=parseFloat(u.credit||0); var saldoRunning=saldo;
     lista.innerHTML='<div style="background:#111;border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between"><span style="color:#888;font-size:12px">Saldo atual</span><span style="color:#bb86fc;font-weight:700;font-size:15px">R$ '+saldo.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'</span></div>'
@@ -4023,6 +4023,82 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     if (typeof renderClientesLoja === 'function') renderClientesLoja();
   } catch (e) { (typeof fdAlert === 'function' ? fdAlert : alert)(e.message); }
 };
+</script>
+<style>
+@keyframes fdAtendPisca { 0%,100% { background:#c62828; border-color:#ffeb3b; color:#fff; } 50% { background:#f9a825; border-color:#c62828; color:#1a1a1a; } }
+#atend-faixa.pisca { animation: fdAtendPisca 0.9s infinite; }
+</style>
+<div id="atend-janela" style="display:none;position:fixed;left:12px;bottom:16px;z-index:9997;background:#1a1a2e;border:2px solid #25D366;border-radius:12px;padding:10px 12px;max-width:300px;box-shadow:0 4px 18px rgba(0,0,0,.6);font-size:13px;color:#ddd;"></div>
+<script>
+/* PREMIUM "Atendente do cardápio no WhatsApp" (backend: atendente_whatsapp.js). R$ 0,10 por mensagem do robô; 7 dias grátis.
+   Faixa piscando no topo da aba Cardápio enquanto não está ligado; janelinha com as conversas e o botão Assumir. */
+(function(){
+  var API_A = 'https://flashdrop-backend-production.up.railway.app';
+  var est = null, timerJanela = null;
+  function usr(){ try{ return JSON.parse(localStorage.getItem('flashdrop_user')||'{}'); }catch(e){ return {}; } }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function aviso(m){ return typeof fdAlert==='function' ? fdAlert(m) : alert(m); }
+  async function req(met, url, corpo){
+    var r = await fetch(API_A+url, { method:met, headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+(usr().token||'') }, body: corpo?JSON.stringify(corpo):undefined });
+    var j = {}; try{ j = await r.json(); }catch(e){}
+    if(!r.ok) throw new Error(j.error||'Erro ao falar com o servidor.');
+    return j;
+  }
+  function telFmt(t){ var d=String(t||'').replace(/\D/g,'').slice(-11); return d.length===11?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d; }
+  function garantirCaixa(){
+    var sec = document.getElementById('sec-cardapio'); if(!sec) return null;
+    var box = document.getElementById('atend-box');
+    if(!box){ box = document.createElement('div'); box.id='atend-box'; sec.insertBefore(box, sec.firstChild); }
+    return box;
+  }
+  function render(){
+    var box = garantirCaixa(); if(!box || !est) return;
+    if(!est.ativo){
+      box.innerHTML = '<div id="atend-faixa" class="pisca" onclick="atendLigar(true)" style="cursor:pointer;border:3px solid #ffeb3b;border-radius:12px;padding:14px;margin-bottom:14px;text-align:center;">'+
+        '<div style="font-size:18px;font-weight:900;">🤖 ATIVE O ATENDENTE NO WHATSAPP! 🔥</div>'+
+        '<div style="font-size:13px;font-weight:700;margin:6px 0;">O robô atende seus clientes sozinho: mostra o cardápio, monta o pedido, pega o endereço e a forma de pagamento — e o pedido cai aqui no painel!</div>'+
+        '<div style="font-size:12px;font-weight:700;">'+(est.teste_usado?'R$ 0,10 por mensagem do robô':'🎁 7 DIAS GRÁTIS · depois R$ 0,10 por mensagem do robô')+'</div>'+
+        '<div style="display:inline-block;margin-top:10px;background:#fff;color:#c62828;font-weight:900;padding:8px 18px;border-radius:20px;font-size:14px;">TOQUE AQUI PRA ATIVAR</div></div>';
+    } else {
+      box.innerHTML = '<div style="background:#0f2e1a;border:1px solid #25D366;border-radius:12px;padding:12px;margin-bottom:14px;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:#25D366;font-size:14px;">🤖 Atendente no WhatsApp: LIGADO</b>'+
+        '<input type="checkbox" checked onchange="atendLigar(this.checked, this)" style="width:22px;height:22px;accent-color:#25D366;"></div>'+
+        '<div style="color:#aaa;font-size:12px;margin-top:6px;line-height:1.5;">Responde sozinho quando seu cardápio está <b>aberto</b>, só em conversa privada. Se você responder um cliente pelo celular, o robô para naquela conversa. '+
+        (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,10 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div></div>';
+    }
+  }
+  async function carregar(){ try{ est = await req('GET','/atendente/config'); render(); ligarJanela(); }catch(e){} }
+  window.atendLigar = async function(ligar, el){
+    try{
+      var primeira = ligar && est && !est.teste_usado;
+      est = await req('POST','/atendente/config',{ ativo: !!ligar }); render(); ligarJanela();
+      if(ligar) aviso((primeira?'🎁 Atendente ligado! Você tem 7 dias grátis.\n\n':'✅ Atendente ligado!\n\n')+'Confira se o 🤖 WhatsApp Bot está conectado. Ele responde quando o cardápio estiver aberto.');
+    }catch(e){ if(el) el.checked = !ligar; aviso(e.message); }
+  };
+  /* Janelinha: quem o robô está atendendo agora + Assumir */
+  async function atualizarJanela(){
+    var j = document.getElementById('atend-janela'); if(!j) return;
+    if(!est || !est.ativo){ j.style.display='none'; return; }
+    var lista = []; try{ lista = await req('GET','/atendente/conversas'); }catch(e){ return; }
+    if(!lista.length){ j.style.display='none'; return; }
+    j.innerHTML = '<div style="font-weight:800;color:#25D366;margin-bottom:6px;">🤖 Atendente no WhatsApp</div>' + lista.map(function(c){
+      var rot = c.pediu_atendente ? '<span style="color:#ffb547;font-weight:800;">🙋 Pediu atendente</span>' : 'Atendendo';
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #2a2a4a;">'+
+        '<div>'+rot+'<br><b>'+esc(c.nome||telFmt(c.telefone))+'</b>'+(c.nome?' <span style="color:#888;font-size:11px;">'+telFmt(c.telefone)+'</span>':'')+'</div>'+
+        (c.pediu_atendente?'<a href="https://wa.me/'+String(c.telefone).replace(/\D/g,'')+'" target="_blank" style="background:#25D366;color:#000;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;text-decoration:none;">Abrir</a>':
+        '<button onclick="atendAssumir(\''+esc(c.telefone)+'\')" style="background:#25D366;color:#000;border:none;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer;">Assumir</button>')+'</div>';
+    }).join('');
+    j.style.display = 'block';
+  }
+  window.atendAssumir = async function(tel){
+    try{ await req('POST','/atendente/assumir',{ telefone: tel }); aviso('✅ O robô parou nessa conversa. Continue pelo seu WhatsApp.'); atualizarJanela(); }catch(e){ aviso(e.message); }
+  };
+  function ligarJanela(){
+    if(est && est.ativo){ if(!timerJanela){ atualizarJanela(); timerJanela = setInterval(atualizarJanela, 15000); } }
+    else { if(timerJanela){ clearInterval(timerJanela); timerJanela = null; } var j=document.getElementById('atend-janela'); if(j) j.style.display='none'; }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', carregar); else carregar();
+})();
 </script>
 </body></html>
 <script>
