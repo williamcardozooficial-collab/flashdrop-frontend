@@ -4069,9 +4069,56 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
         '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:13px;color:#ddd;">'+
         atendChk('dinheiro','💵 Dinheiro')+atendChk('cartao','💳 Cartão')+atendChk('pix','💸 Pix')+'</div>'+
         '<div style="color:#aaa;font-size:11px;margin-top:6px;line-height:1.5;">Se o cliente escolher <b>Pix</b>, o robô já manda o valor com o <b>copia e cola e o QR Code</b> (R$ 0,50 por Pix, igual à Confirmação Premium).'+
-        (est.pix_tem_chave?'':' <b style="color:#ffb547;">⚠️ Cadastre sua chave Pix na Confirmação Premium (tela do 🤖 WhatsApp Bot) pra opção Pix aparecer.</b>')+'</div></div></div>';
+        (est.pix_tem_chave?'':' <b style="color:#ffb547;">⚠️ Cadastre sua chave Pix na Confirmação Premium (tela do 🤖 WhatsApp Bot) pra opção Pix aparecer.</b>')+'</div></div>'+
+        sugHtml()+'</div>';
+      sugCarregarListas();
     }
   }
+  /* Sugestao antes de finalizar (ex: oferecer bebida) */
+  var sugCats = null, sugProds = null;
+  function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+  function sugHtml(){
+    var sg = (est && est.sugestao) || {};
+    return '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #1f5c35;">'+
+      '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="sug-ativo"'+(sg.ativo?' checked':'')+' onchange="sugMostrar()" style="width:18px;height:18px;accent-color:#25D366;"><b style="color:#fff;font-size:13px;">🥤 Sugerir algo antes de finalizar</b></label>'+
+      '<div style="color:#aaa;font-size:11px;margin-top:4px;line-height:1.5;">Quando o cliente toca em "Finalizar pedido", o robô oferece (uma vez só) os produtos escolhidos. Não oferece se ele já pegou algo dessa categoria.</div>'+
+      '<div id="sug-campos" style="display:'+(sg.ativo?'block':'none')+';margin-top:8px;">'+
+        '<div style="font-size:12px;color:#ddd;margin-bottom:4px;">Categoria:</div><select id="sug-cat" onchange="sugRenderProds()" style="width:100%;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a;"><option value="">Carregando...</option></select>'+
+        '<div style="font-size:12px;color:#ddd;margin:8px 0 4px;">Produtos (nenhum marcado = a categoria toda, até 9):</div><div id="sug-prods" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#ddd;max-height:180px;overflow:auto;"></div>'+
+        '<div style="font-size:12px;color:#ddd;margin:8px 0 4px;">Texto da pergunta:</div><input id="sug-texto" maxlength="200" value="'+esc(sg.texto)+'" placeholder="🥤 Que tal uma bebida pra acompanhar?" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a;">'+
+      '</div>'+
+      '<button onclick="sugSalvar(this)" style="margin-top:8px;background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer;">Salvar sugestão</button></div>';
+  }
+  window.sugMostrar = function(){ var c=document.getElementById('sug-campos'); var a=document.getElementById('sug-ativo'); if(c&&a) c.style.display = a.checked?'block':'none'; };
+  async function sugCarregarListas(){
+    try{
+      if(!sugCats){ var r1 = await fetch(API_A+'/categorias?loja_id='+usr().id); sugCats = await r1.json(); if(!Array.isArray(sugCats)) sugCats=[]; }
+      if(!sugProds){ var r2 = await fetch(API_A+'/produtos?loja_id='+usr().id); sugProds = await r2.json(); if(!Array.isArray(sugProds)) sugProds=[]; }
+    }catch(e){ sugCats = sugCats||[]; sugProds = sugProds||[]; }
+    var sel = document.getElementById('sug-cat'); if(!sel) return;
+    var atual = ((est && est.sugestao) || {}).categoria || '';
+    if(!atual){ var beb = sugCats.find(function(c){ return /bebida/i.test(c.nome); }); if(beb) atual = beb.nome; }
+    sel.innerHTML = '<option value="">— escolha —</option>' + sugCats.map(function(c){ return '<option value="'+esc(c.nome)+'"'+(c.nome===atual?' selected':'')+'>'+esc(c.nome)+'</option>'; }).join('');
+    sugRenderProds();
+  }
+  window.sugRenderProds = function(){
+    var box = document.getElementById('sug-prods'); var sel = document.getElementById('sug-cat'); if(!box || !sel) return;
+    var cat = sel.value; var c = (sugCats||[]).find(function(x){ return x.nome===cat; });
+    var marcados = ((est && est.sugestao) || {}).produtos || [];
+    var ps = (sugProds||[]).filter(function(p){ return p.ativo!==false && (String(p.categoria)===String(cat) || (c && String(p.categoria)===String(c.id))); });
+    box.innerHTML = ps.length ? ps.map(function(p){ return '<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" class="sug-prod" value="'+p.id+'"'+(marcados.indexOf(p.id)!==-1?' checked':'')+' style="width:16px;height:16px;accent-color:#25D366;">'+esc(p.nome)+' – R$ '+(parseFloat(p.preco)||0).toFixed(2).replace('.',',')+'</label>'; }).join('') : '<span style="color:#888;">'+(cat?'Nenhum produto nessa categoria.':'Escolha a categoria.')+'</span>';
+  };
+  window.sugSalvar = async function(btn){
+    var ativo = !!(document.getElementById('sug-ativo')||{}).checked;
+    var cat = (document.getElementById('sug-cat')||{}).value || '';
+    var prods = Array.prototype.slice.call(document.querySelectorAll('.sug-prod')).filter(function(c){ return c.checked; }).map(function(c){ return parseInt(c.value,10); });
+    if(prods.length>9){ aviso('Marque no máximo 9 produtos.'); return; }
+    var texto = (document.getElementById('sug-texto')||{}).value || '';
+    if(btn) btn.disabled = true;
+    try{ est = await req('POST','/atendente/config',{ sugestao:{ ativo:ativo, categoria:cat, produtos:prods, texto:texto } }); render(); aviso(ativo?'✅ Sugestão salva! O robô vai oferecer antes de finalizar.':'Sugestão desligada.'); }
+    catch(e){ aviso(e.message); }
+    finally{ if(btn) btn.disabled = false; }
+  };
   function atendChk(id, nome){ var on = (est.formas||[]).indexOf(id)!==-1; return '<label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" class="atend-forma" value="'+id+'"'+(on?' checked':'')+' onchange="atendFormas(this)" style="width:18px;height:18px;accent-color:#25D366;">'+nome+'</label>'; }
   window.atendFormas = async function(el){
     var fs = Array.prototype.slice.call(document.querySelectorAll('.atend-forma')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
