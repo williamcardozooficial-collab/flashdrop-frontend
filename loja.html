@@ -357,7 +357,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
     <div style="font-size:26px;font-weight:900;color:#4caf50"><span id="fee-val">R$ 0,00</span></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid #2a2a2a"><div style="font-size:12px;color:#ff9500;font-weight:700;text-transform:uppercase;margin-bottom:4px">Total para informar ao cliente</div><div style="font-size:22px;font-weight:900;color:#ff9500"><span id="total-informar-val">R$ 0,00</span></div><div style="font-size:10px;color:#888;margin-top:2px">(produto + entrega)</div></div>
   </div><div id="secaoIfood" style="display:none;margin-bottom:16px;background:#fff3f3;border:2px solid #ea1d2c;border-radius:12px;padding:16px;"><div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;"><strong style="color:#ea1d2c;font-size:15px;"><span style="background:#ea1d2c;color:#fff;border-radius:20px;padding:4px 14px;font-weight:700;font-size:14px;">iFood</span> Entrega Propria</strong></div><label style="font-size:13px;color:#555;margin-bottom:10px;display:block;">Codigo Localizador (8 digitos)</label><div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:12px;"><div style="display:flex;gap:5px;"><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /><input type="text" class="ifood-box" maxlength="1" inputmode="numeric" pattern="[0-9]*" style="width:36px;height:44px;border:2px solid #ccc;border-radius:8px;font-size:18px;font-weight:bold;text-align:center;background:#fff;color:#333;outline:none;transition:border-color .15s;" /></div><button type="button" id="btnVerificarIfood" onclick="verificarLocalizadorIfood()" style="width:100%;padding:13px;background:#ea1d2c;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;font-size:15px;">Verificar</button></div><input type="hidden" id="ifoodLocalizador" /><div id="ifoodResultado" style="margin-top:4px;display:none;padding:10px;border-radius:8px;font-size:14px;"></div></div>
   <button type="button" id="btnCalc" onclick="calculateFee()" style="width:100%;padding:15px;background:transparent;border:2px solid #ff9500;border-radius:12px;color:#ff9500;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px">&#x1F4CD; Calcular taxa de entrega</button>
-  <div id="cobpix-novo-box" style="display:none;background:#0f2e1a;border:1px solid #25D366;border-radius:12px;padding:12px;margin-bottom:12px;"><label style="display:flex;align-items:center;gap:10px;color:#fff;font-size:14px;font-weight:bold;cursor:pointer;"><input type="checkbox" id="cobpix-novo-enviar" checked style="width:20px;height:20px;accent-color:#25D366;"> 📲 Enviar confirmação pro cliente no WhatsApp</label><label style="color:#aaa;font-size:12px;display:block;margin:10px 0 4px;">Valor a cobrar do cliente (R$) — vazio = produto + tele</label><input id="cobpix-novo-valor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Automático: produto + tele" onfocus="_cobpixNovoFocar(this)" oninput="this.dataset.editado=1" style="width:100%;box-sizing:border-box;background:#0d0d1a;border:1px solid #333;border-radius:8px;padding:10px;color:#fff;font-size:14px;"><div style="color:#888;font-size:11px;margin-top:6px;">⭐ Premium: R$ 0,50 do saldo por confirmação. Desmarque para enviar depois pelo botão no pedido.</div></div>
+  <div id="cf-tele-box" style="display:none;background:#1a1a2e;border:1px solid #ffb547;border-radius:12px;padding:12px;margin-bottom:12px;"><div style="color:#ffb547;font-size:13px;font-weight:bold;margin-bottom:8px;">🛵 Valor da entrega (fica só pra você, não vai no texto do grupo)</div><label style="display:flex;align-items:center;gap:8px;color:#ddd;font-size:14px;margin-bottom:8px;cursor:pointer;"><input type="radio" name="cf-tele" value="km" checked style="accent-color:#ffb547;"> Pelo km do FlashDrop: <b id="cf-tele-km">calcule a taxa acima</b></label><label style="display:flex;align-items:center;gap:8px;color:#ddd;font-size:14px;cursor:pointer;"><input type="radio" name="cf-tele" value="digitar" style="accent-color:#ffb547;"> Digitar o valor: <input id="cf-tele-valor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" onfocus="var r=document.querySelector('input[name=cf-tele][value=digitar]');if(r)r.checked=true;" style="width:110px;background:#0d0d1a;border:1px solid #333;border-radius:8px;padding:8px;color:#fff;font-size:14px;"></label></div><div id="cobpix-novo-box" style="display:none;background:#0f2e1a;border:1px solid #25D366;border-radius:12px;padding:12px;margin-bottom:12px;"><label style="display:flex;align-items:center;gap:10px;color:#fff;font-size:14px;font-weight:bold;cursor:pointer;"><input type="checkbox" id="cobpix-novo-enviar" checked style="width:20px;height:20px;accent-color:#25D366;"> 📲 Enviar confirmação pro cliente no WhatsApp</label><label style="color:#aaa;font-size:12px;display:block;margin:10px 0 4px;">Valor a cobrar do cliente (R$) — vazio = produto + tele</label><input id="cobpix-novo-valor" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Automático: produto + tele" onfocus="_cobpixNovoFocar(this)" oninput="this.dataset.editado=1" style="width:100%;box-sizing:border-box;background:#0d0d1a;border:1px solid #333;border-radius:8px;padding:10px;color:#fff;font-size:14px;"><div style="color:#888;font-size:11px;margin-top:6px;">⭐ Premium: R$ 0,50 do saldo por confirmação. Desmarque para enviar depois pelo botão no pedido.</div></div>
   <input type="hidden" id="code" value="">
   <button type="submit" id="submitBtn" disabled style="width:100%;padding:16px;background:#ff9500;border:none;border-radius:14px;color:#000;font-size:16px;font-weight:800;cursor:pointer;opacity:0.4;transition:opacity .2s;display:flex;align-items:center;justify-content:center;gap:8px">&#x1F6D2; Finalizar Pedido</button>
 </div>
@@ -2369,6 +2369,8 @@ window.getIfoodDados=function(){return{localizador:document.getElementById("ifoo
   var FUNC_API = 'https://flashdrop-backend-production.up.railway.app';
   async function consultarFuncionamento(){ try { var r = await fetch(FUNC_API + '/funcionamento', { cache: 'no-store' }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; } }
   function fechado(f){ return !!(f && f.aberto_agora === false); }
+  function cfModo(){ try { return !!(settings && settings.cardapio_fechado_ativo === true); } catch (e) { return false; } }
+  function cfTaxa(){ try { var t = parseFloat(settings && settings.cardapio_fechado_taxa); return isNaN(t) ? 0.5 : t; } catch (e) { return 0.5; } }
   var estado = null, htmlOriginal = null;
   function msgLoja(f){
     var p = f && f.proxima_abertura;
@@ -2386,6 +2388,21 @@ window.getIfoodDados=function(){return{localizador:document.getElementById("ifoo
       av = document.createElement('div'); av.id = 'func-aviso-loja'; av.style.cssText = 'display:none;flex-basis:100%;margin-top:12px;background:#3a1a1a;border:1.5px solid #e53935;border-radius:10px;padding:10px 12px;color:#ffcdd2;font-size:13px;font-weight:700;line-height:1.45';
       if (cab) { cab.style.flexWrap = 'wrap'; cab.appendChild(av); } else btn.parentNode.insertBefore(av, btn);
     }
+    var teleBox = document.getElementById('cf-tele-box');
+    if (fechado(estado) && cfModo()) {
+      // Flash Drop fechada com o cardapio fora do horario ligado: a loja cria o pedido com entrega dela (taxa do modo fechado)
+      av.textContent = '🌙 A Flash Drop está fechada: este pedido é com entrega da sua loja (não vai pros motoboys do Flash Drop). Taxa de R$ ' + cfTaxa().toFixed(2).replace('.', ',') + ' do saldo.'; av.style.display = 'block';
+      av.style.background = '#2a2410'; av.style.borderColor = '#ffb547'; av.style.color = '#ffe0a3';
+      if (teleBox) teleBox.style.display = 'block';
+      var km = document.getElementById('cf-tele-km'); var fee = 0; try { fee = parseFloat(calculatedFee) || 0; } catch (e) {}
+      if (km) km.textContent = fee > 0 ? 'R$ ' + fee.toFixed(2).replace('.', ',') : 'calcule a taxa acima';
+      if (htmlOriginal === null) htmlOriginal = btn.innerHTML;
+      if (btn.textContent !== 'Criando...') { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '🛵 Criar pedido (entrega da loja)'; }
+      btn.setAttribute('data-func-travado', '1');
+      return;
+    }
+    if (teleBox) teleBox.style.display = 'none';
+    av.style.background = '#3a1a1a'; av.style.borderColor = '#e53935'; av.style.color = '#ffcdd2';
     if (fechado(estado)) {
       av.textContent = '🔒 ' + msgLoja(estado); av.style.display = 'block';
       if (htmlOriginal === null) htmlOriginal = btn.innerHTML;
@@ -2417,6 +2434,7 @@ window.getIfoodDados=function(){return{localizador:document.getElementById("ifoo
     form.onsubmit = async function(e){
       if (e && e.preventDefault) e.preventDefault();
       var f = await atualizar();
+      if (fechado(f) && cfModo() && window._cfNovoPedidoLoja) return window._cfNovoPedidoLoja();
       if (fechado(f)) { destacar(); return; }
       return _enviar.call(this, e);
     };
@@ -3432,6 +3450,7 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     // Imprimir a notinha (mesma funcao dos pedidos normais), so depois do aceite; vale tambem para retirada
     if (o.status !== 'cancelado') h += '<div class="fd-cf-botoes"><button type="button" class="fd-cf-btn fd-cf-nao" onclick="printOrder(' + o.id + ')">🖨️ Imprimir</button></div>';
     if (!o.so_cardapio_retirada && o.status !== 'cancelado') h += '<div class="fd-cf-botoes"><button type="button" class="fd-cf-btn fd-cf-rec" onclick="_fdCfCopiar(' + o.id + ',\'grupo\',this)">📋 Copiar para grupo do WhatsApp</button><button type="button" class="fd-cf-btn fd-cf-rec" onclick="_fdCfCopiar(' + o.id + ',\'motoboy\',this)">🛵 Copiar para o motoboy</button></div><div id="fd-cf-copia-' + o.id + '"></div>';
+    if (window._cobpixBtn) h += window._cobpixBtn(o);
     return h + '</div>';
   };
   // ===== Textos para chamar motoboy (pedido do cardapio fora do horario) =====
@@ -3783,7 +3802,8 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
   /* ---- Botão no pedido ---- */
   window._cobpixBtn = function(o){
     if(!estadoCP || !estadoCP.ativo || !o || !o.telefone_cliente) return '';
-    if(o.tipo_pagamento==='ifood' || o.rota_id || o.so_cardapio) return '';
+    if(o.tipo_pagamento==='ifood' || o.rota_id) return '';
+    if(o.so_cardapio && (!o.so_cardapio_aceito_em || o.so_cardapio_frete==null)) return '';
     if(['cancelado','entregue','retornado'].indexOf(o.status)!==-1) return '';
     if(o.cobpix_enviada) return '<span style="display:inline-block;color:#25D366;font-size:12px;margin:6px 0 0 6px;">✅ Confirmação enviada</span>';
     return '<button onclick="cobpixEnviarPedido('+o.id+')" style="background:#25D366;color:#000;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:bold;cursor:pointer;margin-top:4px;margin-left:6px">📲 Enviar confirmação</button>';
@@ -3792,6 +3812,7 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     var _lst=[]; try{ _lst=_myOrders||[]; }catch(eL){ _lst=window._myOrders||[]; } var o = _lst.find(function(x){ return String(x.id)===String(id); }) || {};
     var padrao = 0;
     if(o.cobpix_valor!=null && o.cobpix_valor!=='') padrao = parseFloat(o.cobpix_valor)||0;
+    else if(o.so_cardapio) padrao = (parseFloat(o.valor_pedido)||0) + (parseFloat(o.so_cardapio_frete)||0);
     else { var s=0; (String(o.obs_coleta||'').match(/\(R\$([\d.]+)\)/g)||[]).forEach(function(p){ s+=parseFloat(p.replace('(R$','').replace(')',''))||0; }); if(!s) s=parseFloat(o.valor_pedido)||0; padrao = s + (parseFloat(o.valor_total)||0); }
     var val = typeof fdPrompt==='function' ? await fdPrompt('Valor a cobrar do cliente (R$):', padrao.toFixed(2)) : prompt('Valor a cobrar do cliente (R$):', padrao.toFixed(2));
     if(val===null || val===undefined) return;
@@ -3824,6 +3845,53 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
 })();
 </script>
 
+<script>
+/* "Novo pedido" com a Flash Drop fechada (cardapio fora do horario ligado): cria o pedido com entrega da loja pelo
+   POST /cardapio-fechado/novo-pedido (cobra a taxa do modo fechado). Entra aceito, com os botoes de copiar pro grupo/motoboy. */
+window._cfNovoPedidoLoja = async function(){
+  var API_NP = 'https://flashdrop-backend-production.up.railway.app';
+  var g = function(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  var aviso = function(m){ return typeof fdAlert === 'function' ? fdAlert(m) : alert(m); };
+  var u = {}; try { u = JSON.parse(localStorage.getItem('flashdrop_user') || '{}'); } catch (e) {}
+  var nome = g('client'), dest = g('dest');
+  if (!nome) return aviso('Informe o nome do cliente.');
+  if (!dest) return aviso('Informe o endereço de entrega.');
+  var tipo = g('tipoPagamento'); if (!tipo) return aviso('Escolha a forma de pagamento.'); if (tipo === 'ifood') return aviso('iFood não vale para pedido com entrega da loja.');
+  var modoTele = (document.querySelector('input[name=cf-tele]:checked') || {}).value || 'km';
+  var fee = 0; try { fee = parseFloat(calculatedFee) || 0; } catch (e) {}
+  var frete;
+  if (modoTele === 'km') { if (!(fee > 0)) return aviso('Clique em "Calcular taxa de entrega" ou escolha "Digitar o valor".'); frete = fee; }
+  else { frete = parseFloat(g('cf-tele-valor').replace(',', '.')); if (isNaN(frete) || frete < 0) return aviso('Digite o valor da entrega.'); }
+  var itens = []; try { itens = (typeof pedidoItens !== 'undefined' && pedidoItens) || []; } catch (e) {}
+  var produtos = 0; itens.forEach(function(i){ produtos += parseFloat(i.preco) || 0; });
+  if (!produtos) produtos = parseFloat(g('valorPedido')) || parseFloat(g('valorCartaoAprox')) || 0;
+  var itensStr = itens.length ? ('Itens: ' + itens.map(function(i){ var ad = i.adicionais && i.adicionais.length ? ' [' + i.adicionais.join(' | ') + ']' : ''; var ob = i.obs ? ' (obs: ' + i.obs + ')' : ''; return '1x ' + i.nome + ad + ob + ' (R$' + (parseFloat(i.preco) || 0).toFixed(2) + ')'; }).join(' | ')) : null;
+  var snap = window._cobpixSnapshot ? window._cobpixSnapshot() : { enviar: false };
+  var vEl = document.getElementById('cobpix-novo-valor');
+  var valorCobrar = (vEl && vEl.dataset.editado && vEl.value !== '') ? vEl.value : (Math.round((produtos + frete) * 100) / 100);
+  var taxa = 0.5; try { var t = parseFloat(settings && settings.cardapio_fechado_taxa); if (!isNaN(t)) taxa = t; } catch (e) {}
+  var ok = typeof fdConfirm === 'function' ? await fdConfirm('Criar o pedido com entrega da sua loja?\n\nEntrega: R$ ' + frete.toFixed(2).replace('.', ',') + '\nTaxa do Flash Drop: R$ ' + taxa.toFixed(2).replace('.', ',') + ' do saldo' + (snap.enviar ? '\nConfirmação no WhatsApp pro cliente: sim' : '')) : confirm('Criar o pedido?');
+  if (!ok) return;
+  var b = document.getElementById('submitBtn'); if (b) { b.disabled = true; b.textContent = 'Criando...'; }
+  var lc = null, le = null, dist = null; try { lc = _latLngColeta; } catch (e) {} try { le = _latLngEntrega; } catch (e) {} try { dist = calculatedDist || null; } catch (e) {}
+  var corpo = {
+    nome_cliente: nome, telefone_cliente: g('phone'), endereco_coleta: g('origin'), bairro_coleta: g('origin-bairro') || null, complemento_coleta: g('complemento-coleta') || null,
+    endereco_entrega: dest, bairro_destino: g('dest-bairro') || null, complemento_entrega: g('dest-complemento') || null, cod_pedido: g('code') || null,
+    tipo_pagamento: tipo, valor_pedido: produtos, frete: frete, obs_coleta: itensStr, distancia: dist,
+    coleta_lat: lc ? lc.lat : (u.lat || null), coleta_lng: lc ? lc.lng : (u.lng || null), entrega_lat: le ? le.lat : null, entrega_lng: le ? le.lng : null,
+    enviar_confirmacao: !!snap.enviar, valor_cobrar: valorCobrar
+  };
+  try {
+    var r = await fetch(API_NP + '/cardapio-fechado/novo-pedido', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (u.token || '') }, body: JSON.stringify(corpo) });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { aviso(j.error || 'Não foi possível criar o pedido.'); return; }
+    try { closeModal(); } catch (e) {} try { loadData(); } catch (e) {}
+    var extra = j.confirmacao ? (j.confirmacao.ok ? '\n📲 Confirmação enviada pro cliente.' : '\n⚠️ Confirmação não enviada: ' + j.confirmacao.error) : '';
+    aviso('✅ Pedido #' + (j.pedido && j.pedido.id) + ' criado (entrega da loja).\nUse os botões 📋 Copiar pra chamar o motoboy.' + extra);
+  } catch (e) { aviso('Erro ao conectar com o servidor. Tente de novo.'); }
+  finally { if (b) { b.disabled = false; b.textContent = '🛵 Criar pedido (entrega da loja)'; } }
+};
+</script>
 </body></html>
 <script>
 function initAutocomplete(){
