@@ -4458,8 +4458,8 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     var sec = document.getElementById('sec-cardapio'); if (!sec) return;
     if (document.getElementById('cfg-cardapio')) return;
     var box = document.createElement('details'); box.id = 'cfg-cardapio';
-    box.style.cssText = 'background:#1a1a2e;border:1px solid #2a2a4a;border-radius:10px;padding:10px 12px;margin-bottom:14px';
-    box.innerHTML = '<summary style="cursor:pointer;font-weight:800;font-size:14px;color:#bb86fc;list-style:none">⚙️ Configurações do cardápio <span style="font-size:11px;color:#888;font-weight:400">(toque pra abrir)</span></summary><div id="cfg-cardapio-corpo" style="margin-top:8px"></div>';
+    box.style.cssText = 'background:linear-gradient(135deg,#003a4d,#00253a);border:2px solid #00d4ff;border-radius:10px;padding:10px 12px;margin-bottom:14px;box-shadow:0 0 10px rgba(0,212,255,.3)';
+    box.innerHTML = '<summary style="cursor:pointer;font-weight:800;font-size:14px;color:#4de3ff;list-style:none">⚙️ Configurações do cardápio <span style="font-size:11px;color:#b3f0ff;font-weight:400">(toque pra abrir)</span><div style="font-size:11px;color:#9fdcec;font-weight:400;margin-top:3px">Pagamento, entrega, tempo de preparo, encomendas e pagamento online</div></summary><div id="cfg-cardapio-corpo" style="margin-top:8px"></div>';
     sec.insertBefore(box, sec.firstChild);
     var corpo = document.getElementById('cfg-cardapio-corpo');
     ['loja-formas-pag-bar', 'loja-entrega-cf-bar', 'loja-agend-bar', 'loja-pix-bar'].forEach(function(id){
