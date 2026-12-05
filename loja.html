@@ -4192,13 +4192,13 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
   var avEst = null;
   function avisoHtml(){
     var a = avEst || { on:false, tel:'' };
-    return '<div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:12px;margin-bottom:14px;">'+
-      '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="av-on"'+(a.on?' checked':'')+' onchange="document.getElementById(\'av-campos\').style.display=this.checked?\'block\':\'none\'" style="width:18px;height:18px;accent-color:#25D366;"><b style="color:#fff;font-size:13px;">🔔 Deseja receber avisos de novos pedidos no WhatsApp?</b></label>'+
+    return '<div style="background:linear-gradient(135deg,#3a2600,#2a1a00);border:2px solid #ffb300;border-radius:12px;padding:12px;margin-bottom:14px;box-shadow:0 0 10px rgba(255,179,0,.25);">'+
+      '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="av-on"'+(a.on?' checked':'')+' onchange="document.getElementById(\'av-campos\').style.display=this.checked?\'block\':\'none\'" style="width:20px;height:20px;accent-color:#ffb300;"><b style="color:#ffd54f;font-size:14px;">🔔 Deseja receber avisos de novos pedidos no WhatsApp?</b></label>'+
       '<div id="av-campos" style="display:'+(a.on?'block':'none')+';margin-top:8px;">'+
         '<div style="color:#aaa;font-size:11px;line-height:1.5;margin-bottom:6px;">O robô da loja manda pra esse número quando chegar pedido novo e lembra das encomendas (de manhã no dia e 30 min antes). <b>Precisa ser outro número</b>, diferente do que está conectado no 🤖 WhatsApp Bot. R$ 0,07 por aviso (os alertas aqui no painel são grátis).</div>'+
         '<input id="av-tel" inputmode="tel" maxlength="20" value="'+esc(a.tel)+'" placeholder="WhatsApp com DDD (ex: 54 99999-9999)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0f0f1e;color:#fff;border:1px solid #2a2a4a;">'+
       '</div>'+
-      '<button onclick="avSalvar(this)" style="margin-top:8px;background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer;">Salvar avisos</button></div>';
+      '<button onclick="avSalvar(this)" style="margin-top:8px;background:#ffb300;border:none;color:#2a1a00;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer;">Salvar avisos</button></div>';
   }
   async function avCarregar(){ try{ avEst = await req('GET','/aviso-loja/estado'); render(); }catch(e){} }
   window.avSalvar = async function(btn){
