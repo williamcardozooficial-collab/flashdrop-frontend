@@ -1652,7 +1652,8 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
     taxaCalculada = fixoV ? parseFloat(cf.entrega_fixo) : 0; distanciaCalculada = 0;
     var itens = 0; try { itens = totalCarrinho(lojaGlobal.id) || 0; } catch (e) {}
     var v = document.getElementById('taxa-valor'); if (v) v.textContent = ret ? 'Sem taxa' : (fixoV ? fmtReais(parseFloat(cf.entrega_fixo)) : 'A loja informa');
-    var t = document.getElementById('total-final-val'); if (t) t.textContent = fmtReais(itens + (fixoV ? parseFloat(cf.entrega_fixo) : 0));
+    var _dsc = (typeof descontoFreteAtual !== 'undefined' && descontoFreteAtual > 0) ? descontoFreteAtual : 0;
+    var t = document.getElementById('total-final-val'); if (t) t.textContent = fmtReais(Math.max(0, itens - _dsc) + (fixoV ? parseFloat(cf.entrega_fixo) : 0));
     var bl = document.getElementById('bloco-taxa-resultado'); if (bl) bl.style.display = 'block';
   }
   async function consultarModo(){
@@ -1672,10 +1673,15 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
       }
     } catch (e) {}
   }
-  // Calculo da plataforma ou promocoes nao valem para o valor fixo; promocoes nao valem em nenhum pedido deste modo
+  // Calculo da plataforma nao vale para o valor fixo
   if (typeof window.calcularDescontoPromocao === 'function') {
     var _desc = window.calcularDescontoPromocao;
-    window.calcularDescontoPromocao = async function(){ if (modoFechado()) return null; return _desc.apply(this, arguments); };
+    // Promocao ativa vale tambem na entrega da loja (regra do dono: se a loja nao quer, desativa a promocao).
+    // A forma usada pra conferir a promocao e a que o cliente escolheu (dinheiro/cartao/pix).
+    window.calcularDescontoPromocao = async function(lojaId, subtotal, forma, frete){
+      if (modoFechado()) { var f = (document.getElementById('cf-forma') || {}).value || ''; if (f) forma = f === 'cartao' ? 'cartao_credito' : f; }
+      return _desc.call(this, lojaId, subtotal, forma, frete);
+    };
   }
   setInterval(function(){ if (modoFechado()) aplicarEntrega(); }, 1500);
   function msgCliente(f){
