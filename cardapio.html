@@ -1660,6 +1660,8 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
     try {
       var r = await fetch(FUNC_API + '/cardapio-fechado/estado?loja_id=' + encodeURIComponent(l.id), { cache: 'no-store' }); if (!r.ok) return;
       var j = await r.json(), antes = window._cardapioFechado || {};
+      // Encomenda (carrinho com agendamento): vai como pedido de entrega da loja (card da loja), mesmo com o Flash Drop aberto
+      if (!j.modo && j.chave && window._agendPrecisa && window._agendPrecisa() >= 0) { j.modo = true; j.encomenda = true; }
       j.retirada = !!antes.retirada && !!j.modo && !!j.permite_retirada;
       window._cardapioFechado = j;
       if (j.modo || antes.modo) {
@@ -1743,8 +1745,11 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
     return out.sort();
   }
   function textoPrazo(m){ if (m <= 0) return ''; if (m % 1440 === 0) return (m / 1440) + (m === 1440 ? ' dia' : ' dias'); if (m % 60 === 0) return (m / 60) + (m === 60 ? ' hora' : ' horas'); return m + ' min'; }
+  var _precisaAntes = null;
   function montar(){
     var p = prazo(), box = document.getElementById('ag-box');
+    // Carrinho passou a precisar (ou deixou de precisar) de agendamento: refaz entrega e pagamento
+    var precisa = p >= 0; if (_precisaAntes !== null && precisa !== _precisaAntes && window._funcionamento) window._funcionamento.atualizar(); _precisaAntes = precisa;
     var sel = document.getElementById('ch-pag'); var sec = sel && sel.closest ? sel.closest('.secao-checkout') : null;
     if (!box && sec && sec.parentNode) { box = document.createElement('div'); box.id = 'ag-box'; box.className = 'secao-checkout'; sec.parentNode.insertBefore(box, sec); }
     if (!box) return;

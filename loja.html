@@ -3447,7 +3447,9 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
   window._fdCfSolic = function(o){
     var falta = faltante(o);
     var dt = o.created_at ? new Date(o.created_at).toLocaleString('pt-BR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
-    var h = '<div class="fd-cf-card"><div class="fd-cf-topo"><span>🛒 Pedido #' + o.id + '</span><span class="fd-cf-selo">Cardápio fora do horário</span></div>';
+    var _ag = parseInt(o.agendado_para, 10) > 0;
+    var h = '<div class="fd-cf-card"><div class="fd-cf-topo"><span>🛒 Pedido #' + o.id + '</span><span class="fd-cf-selo">' + (_ag ? '📅 Encomenda' : 'Cardápio fora do horário') + '</span></div>';
+    if (_ag) h += _fdCfEncBox(o);
     h += '<div class="fd-cf-linha"><b>👤 Cliente:</b> ' + e(o.nome_cliente || '—') + '</div>';
     h += '<div class="fd-cf-linha"><b>📱 Telefone:</b> ' + e(o.telefone_cliente || '—') + '</div>';
     if (dt) h += '<div class="fd-cf-linha" style="color:#c3c6da;font-size:12px">' + dt + '</div>';
@@ -3460,11 +3462,20 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     }
     return h + '</div>';
   };
+  // Encomenda: dia e hora; 30 min antes o card fica piscando e toca o alarme (uma vez por pedido)
+  window._fdCfEncBox = function(o){
+    var ag = parseInt(o.agendado_para, 10), falta = ag - Date.now(), perto = falta <= 30 * 60000 && o.status !== 'cancelado' && o.status !== 'entregue';
+    if (perto) { var k = 'fdEncAviso_' + o.id; var ja = false; try { ja = localStorage.getItem(k) === '1'; localStorage.setItem(k, '1'); } catch (e1) {} if (!ja) { try { if (typeof _tocarAlerta === 'function') _tocarAlerta(); } catch (e2) {} } }
+    if (!document.getElementById('fd-enc-css')) { var st = document.createElement('style'); st.id = 'fd-enc-css'; st.textContent = '@keyframes fdEncPisca{0%,100%{opacity:1}50%{opacity:.45}}.fd-enc-pisca{animation:fdEncPisca 1s infinite}'; document.head.appendChild(st); }
+    return '<div class="' + (perto ? 'fd-enc-pisca' : '') + '" style="background:#2d1b69;border:2px solid ' + (perto ? '#ffeb3b' : '#a29bfe') + ';border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px;color:#fff;font-weight:800;text-align:center">&#128197; ENCOMENDA &#8211; entregar ' + _fdQuando(ag) +
+      '<div style="font-weight:400;font-size:11px;color:#d6d0ff;margin-top:3px">' + (perto ? '⏰ Está chegando a hora! Escolha: mandar pro Flash Drop ou entregar você mesmo.' : 'No dia, escolha se manda pro Flash Drop entregar ou se entrega você mesmo.') + '</div></div>';
+  };
   // Na lista de pedidos: aceito mostra tudo; recusado continua so com nome e telefone
   window._fdCfCard = function(o){
     var rot = { em_preparo: '🔄 Em preparo', entregue: '🎉 Entregue', cancelado: '❌ Cancelado', novo: '🆕 Aguardando' }[o.status] || e(o.status);
     if (o.so_cardapio_transferido) rot = '➡️ Passou pro Flash Drop (pedido #' + o.so_cardapio_transferido + ')';
     var h = '<div class="order-card fd-cf-card"><div class="fd-cf-topo"><span>Pedido #' + o.id + '</span><span>' + rot + '</span></div><div style="margin-bottom:8px"><span class="fd-cf-selo">' + (o.so_cardapio_retirada ? '🏪 Retirada na loja' : '🛵 Entrega pela loja') + '</span></div>';
+    if (parseInt(o.agendado_para, 10) > 0 && o.status !== 'cancelado' && o.status !== 'entregue') h += _fdCfEncBox(o);
     h += '<div class="fd-cf-linha"><b>👤 Cliente:</b> ' + e(o.nome_cliente || '—') + '</div><div class="fd-cf-linha"><b>📱 Telefone:</b> ' + e(o.telefone_cliente || '—') + '</div>';
     if (!o.so_cardapio_aceito_em) return h + '<div class="fd-cf-oculto">Recusado sem aceitar: os detalhes não foram liberados e nada foi cobrado.</div></div>';
     if (!o.so_cardapio_retirada) h += '<div class="fd-cf-linha"><b>📍 Entrega:</b> ' + e(o.endereco_entrega || '—') + (o.complemento_entrega && String(o.endereco_entrega || '').indexOf(o.complemento_entrega) === -1 ? ' — ' + e(o.complemento_entrega) : '') + '</div>';
@@ -3481,7 +3492,7 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     var itens = parseFloat(o.valor_pedido) || 0, frete = parseFloat(o.so_cardapio_frete) || 0, semFrete = !o.so_cardapio_retirada && o.so_cardapio_frete == null;
     h += '<div class="fd-cf-valores"><div><span>Itens</span><span>' + fmt(itens) + '</span></div>' + (o.so_cardapio_retirada ? '' : '<div><span>Entrega</span><span>' + (semFrete ? 'a informar' : fmt(frete)) + '</span></div>') + '<div class="fd-cf-total"><span>' + (semFrete ? 'Total (sem a entrega)' : 'Total do cliente') + '</span><span>' + fmt(itens + frete) + '</span></div></div>';
     if (o.status === 'em_preparo' && o.so_cardapio_frete_loja) h += '<div class="fd-cf-botoes"><button type="button" class="fd-cf-btn ' + (semFrete ? 'fd-cf-rec' : 'fd-cf-nao') + '" onclick="_fdCfFrete(' + o.id + ')">' + (semFrete ? '🛵 Informar valor da entrega' : '✏️ Corrigir valor da entrega') + '</button></div>';
-    if (o.status === 'em_preparo' && !o.so_cardapio_retirada) h += '<div class="fd-cf-botoes"><button type="button" class="fd-cf-btn fd-cf-rec" onclick="_fdCfMandarFD(' + o.id + ')">🛵 Mandar pro Flash Drop entregar</button></div>';
+    if (o.status === 'em_preparo' && !o.so_cardapio_retirada) h += '<div class="fd-cf-botoes"><button type="button" class="fd-cf-btn fd-cf-rec" onclick="_fdCfMandarFD(' + o.id + ')">🛵 Mandar pro Flash Drop entregar</button></div>' + (parseInt(o.agendado_para, 10) > 0 ? '<div style="font-size:11px;color:#c3c6da;margin:-4px 0 8px;text-align:center">🏍️ Vai entregar você mesmo? É só chamar seu motoboy (botões de copiar abaixo) e marcar como entregue.</div>' : '');
     if (o.status === 'em_preparo') h += '<div class="fd-cf-botoes"><button type="button" class="fd-cf-btn fd-cf-ok" onclick="_fdCfEntregue(' + o.id + ',this)">✅ Marcar como entregue</button><button type="button" class="fd-cf-btn fd-cf-canc" onclick="_fdCfCancelar(' + o.id + ',this)">❌ Cancelar pedido</button></div>';
     // Chamar motoboy (so pedido de entrega ja aceito): texto do grupo (sem numero da casa) e texto completo para o motoboy
     // Imprimir a notinha (mesma funcao dos pedidos normais), so depois do aceite; vale tambem para retirada
@@ -4175,7 +4186,28 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
         sugHtml()+'</div>';
       sugCarregarListas();
     }
+    box.insertAdjacentHTML('beforeend', avisoHtml());
   }
+  /* Avisos pro WhatsApp da loja (outro numero): pedido novo e lembrete de encomenda */
+  var avEst = null;
+  function avisoHtml(){
+    var a = avEst || { on:false, tel:'' };
+    return '<div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:12px;margin-bottom:14px;">'+
+      '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" id="av-on"'+(a.on?' checked':'')+' onchange="document.getElementById(\'av-campos\').style.display=this.checked?\'block\':\'none\'" style="width:18px;height:18px;accent-color:#25D366;"><b style="color:#fff;font-size:13px;">🔔 Deseja receber avisos de novos pedidos no WhatsApp?</b></label>'+
+      '<div id="av-campos" style="display:'+(a.on?'block':'none')+';margin-top:8px;">'+
+        '<div style="color:#aaa;font-size:11px;line-height:1.5;margin-bottom:6px;">O robô da loja manda pra esse número quando chegar pedido novo e lembra das encomendas (de manhã no dia e 30 min antes). <b>Precisa ser outro número</b>, diferente do que está conectado no 🤖 WhatsApp Bot. Grátis.</div>'+
+        '<input id="av-tel" inputmode="tel" maxlength="20" value="'+esc(a.tel)+'" placeholder="WhatsApp com DDD (ex: 54 99999-9999)" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0f0f1e;color:#fff;border:1px solid #2a2a4a;">'+
+      '</div>'+
+      '<button onclick="avSalvar(this)" style="margin-top:8px;background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer;">Salvar avisos</button></div>';
+  }
+  async function avCarregar(){ try{ avEst = await req('GET','/aviso-loja/estado'); render(); }catch(e){} }
+  window.avSalvar = async function(btn){
+    var on = !!(document.getElementById('av-on')||{}).checked, tel = (document.getElementById('av-tel')||{}).value || '';
+    if(btn) btn.disabled = true;
+    try{ var r = await req('POST','/aviso-loja/config',{ on:on, tel:tel }); avEst = { on:r.on, tel:r.tel }; render(); aviso(on?'✅ Avisos ligados! O robô vai avisar nesse número.':'Avisos desligados.'); }
+    catch(e){ aviso(e.message); }
+    finally{ if(btn) btn.disabled = false; }
+  };
   /* Sugestao antes de finalizar (ex: oferecer bebida) */
   var sugCats = null, sugProds = null;
   function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
@@ -4227,7 +4259,7 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
     try{ est = await req('POST','/atendente/config',{ formas: fs }); render(); }
     catch(e){ if(el) el.checked = !el.checked; aviso(e.message); }
   };
-  async function carregar(){ try{ est = await req('GET','/atendente/config'); render(); ligarJanela(); }catch(e){} }
+  async function carregar(){ try{ est = await req('GET','/atendente/config'); render(); ligarJanela(); avCarregar(); }catch(e){} }
   window.atendLigar = async function(ligar, el){
     try{
       var primeira = ligar && est && !est.teste_usado;
