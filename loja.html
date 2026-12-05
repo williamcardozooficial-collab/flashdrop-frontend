@@ -3580,7 +3580,14 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
   // vai pros motoboys). Quando o pedido novo e criado, este fecha ligado a ele. A taxa ja paga fica.
   window._fdCfMandarFD = async function(id){
     var o = (_myOrders || []).find(function(x){ return x.id === id; }); if (!o) return;
-    if (!await fdConfirm('Mandar o pedido #' + id + ' pro Flash Drop entregar?\n\nVai abrir o Novo pedido já preenchido: confira, calcule a tele (tabela do Flash Drop) e confirme. A taxa já paga deste pedido não volta.')) return;
+    // Calcula na hora a tele pela tabela do Flash Drop; maquina de cartao = ida e volta (aviso claro antes de chamar)
+    var sim = null; try { var rs = await fetch(API_CF + '/cardapio-fechado/' + id + '/simular-fd', { headers: { 'Authorization': 'Bearer ' + tok() } }); if (rs.ok) sim = await rs.json(); } catch (eS) {}
+    var fmtR = function(v){ return 'R$ ' + (parseFloat(v) || 0).toFixed(2).replace('.', ','); };
+    var txt = 'Mandar o pedido #' + id + ' pro Flash Drop entregar?\n\n';
+    if (sim && sim.maquina) txt += '⚠️ ESTE PEDIDO É NA MÁQUINA DE CARTÃO.\nCom o entregador do Flash Drop, a tele é cobrada IDA E VOLTA (o motoboy leva a máquina e volta na loja).\n\n' + (sim.km ? '📍 ' + String(sim.km).replace('.', ',') + ' km ida + ' + String(sim.km).replace('.', ',') + ' km volta\n' : '') + '🛵 Tele: ' + fmtR(sim.tele) + ' (sem a máquina seria ' + fmtR(sim.tele_simples) + ')\n\n';
+    else if (sim) txt += '🛵 Tele pela tabela do Flash Drop: ' + fmtR(sim.tele) + '\n\n';
+    txt += 'Vai abrir o Novo pedido já preenchido: confira e confirme. A taxa já paga deste pedido não volta.';
+    if (!await fdConfirm(txt)) return;
     window._fdTransfAbrindo = id;
     if (typeof openModal === 'function') openModal();
     var set = function(k, v){ var el = document.getElementById(k); if (el) el.value = v || ''; };
@@ -3601,7 +3608,7 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     } catch (e2) {}
     var vp = document.getElementById('valorPedido'); if (vp && !(parseFloat(vp.value) > 0)) vp.value = (parseFloat(o.valor_pedido) || 0).toFixed(2);
     var pc = String(o.obs_entrega_loja || '').match(/Cliente vai pagar: (\S+)/), pf = pc ? pc[1].toLowerCase() : '';
-    var pv = pf.indexOf('dinheiro') === 0 ? 'dinheiro' : (pf.indexOf('pix') === 0 ? 'pix_direto' : (pf.indexOf('cart') === 0 ? 'cartao_aproximacao' : ''));
+    var pv = pf.indexOf('dinheiro') === 0 ? 'dinheiro' : (pf.indexOf('pix') === 0 ? 'pix_direto' : ((pf.indexOf('cart') === 0 || pf.indexOf('máq') === 0 || pf.indexOf('maq') === 0) ? 'maquina' : ''));
     if (pv) { var op = document.querySelector('.pag-opt[data-value="' + pv + '"]'); if (op && typeof selectPagOption === 'function') selectPagOption(op); }
     if (typeof calculateFee === 'function') { try { calculateFee(); } catch (e3) {} }
   };
@@ -4180,8 +4187,8 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
         (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,07 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div>'+
         '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #1f5c35;"><b style="color:#fff;font-size:13px;">💰 Formas de pagamento que o robô oferece:</b>'+
         '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:13px;color:#ddd;">'+
-        atendChk('dinheiro','💵 Dinheiro')+atendChk('aprox','💳 Cartão por aproximação')+atendChk('maquina','💳 Máquina de cartão')+atendChk('pix','💸 Pix')+'</div>'+
-        '<div style="color:#ffd54f;font-size:11px;margin-top:6px;line-height:1.5;">💳 <b>Cartão por aproximação</b>: só aproximação, só com entrega do Flash Drop.<br>💳 <b>Máquina de cartão</b>: com o Flash Drop entregando, a tele é cobrada <b>ida e volta</b>. Com a sua loja entregando, é a sua máquina e <b>não</b> cobra ida e volta.</div>'+
+        atendChk('dinheiro','💵 Dinheiro')+atendChk('aprox','💳 Cartão por aproximação')+atendChk('maquina_loja','💳 Máquina de cartão – entregador da loja')+atendChk('maquina_fd','💳 Máquina de cartão – entregador Flash Drop')+atendChk('pix','💸 Pix')+'</div>'+
+        '<div style="color:#ffd54f;font-size:11px;margin-top:6px;line-height:1.5;">💳 <b>Cartão por aproximação</b>: só aproximação, só com entrega do Flash Drop.<br>💳 <b>Máquina – entregador da loja</b>: a sua loja entrega, <b>não</b> cobra ida e volta.<br>💳 <b>Máquina – entregador Flash Drop</b>: a tele é cobrada <b>ida e volta</b>.<br>⚠️ Se um pedido da máquina com entregador da loja for passado pro Flash Drop depois, a tele passa a ser <b>ida e volta</b>.</div>'+
         '<div style="color:#aaa;font-size:11px;margin-top:6px;line-height:1.5;">Se o cliente escolher <b>Pix</b>, o robô já manda o valor com o <b>copia e cola e o QR Code</b> (R$ 0,50 por Pix, igual à Confirmação Premium).'+
         (est.pix_tem_chave?'':' <b style="color:#ffb547;">⚠️ Cadastre sua chave Pix na Confirmação Premium (tela do 🤖 WhatsApp Bot) pra opção Pix aparecer.</b>')+'</div></div>'+
         sugHtml()+'</div>';
