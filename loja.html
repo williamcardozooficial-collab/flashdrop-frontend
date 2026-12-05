@@ -4527,6 +4527,9 @@ button[style*="background:#3a1a1a"]{background:#c0392b!important;border:1px soli
     whatsapp: { cor: '#25D366', cor2: '#128C7E', emoji: '🤖', titulo: 'Conecte seu WhatsApp', sub: 'e deixe o robô atender por você',
       itens: ['💬 Responde seus clientes <b>sozinho</b>, a qualquer hora', '🛒 Mostra o cardápio e <b>monta o pedido</b> com endereço e pagamento', '📲 O pedido cai <b>direto no seu painel</b>, sem digitar nada', '🔔 Avisa o cliente quando o pedido sai e chega'],
       botao: '📱 Conectar meu WhatsApp', acao: function(){ if (window.abrirWhatsappBot) abrirWhatsappBot(); } },
+    atendente: { cor: '#ff4d8d', cor2: '#c2185b', emoji: '🧑‍💼', titulo: 'Atendente no WhatsApp', sub: 'um funcionário que vende por você 24h',
+      itens: ['🍔 Atende o cliente, mostra o <b>cardápio</b> e monta o pedido <b>sozinho</b>', '📍 Pega o <b>endereço</b> (até pela localização) e calcula a <b>tele na hora</b>', '💳 Pergunta a forma de pagamento e, no Pix, já manda a cobrança', '🥤 Ainda <b>oferece uma bebida</b> antes de fechar e você vende mais', '🎁 Tem <b>teste grátis</b> pra experimentar'],
+      botao: '🧑‍💼 Ligar o atendente', acao: function(){ if (window.showLojaTab) showLojaTab('cardapio'); setTimeout(function(){ var el = document.getElementById('atend-box'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 800); } },
     premium: { cor: '#ffb300', cor2: '#ff6f00', emoji: '💎', titulo: 'Confirmação Premium', sub: 'o Pix vai pro cliente sozinho',
       itens: ['💸 Quando o cliente escolhe Pix, o robô já manda <b>o valor, o copia e cola e o QR Code</b> da sua chave', '🙌 Você <b>não precisa mais ficar mandando Pix</b> na mão', '🧾 O cliente manda o comprovante e você só confere', '🎁 Tem <b>teste grátis</b> pra experimentar'],
       botao: '💎 Ativar a Confirmação Premium', acao: function(){ if (window.abrirWhatsappBot) abrirWhatsappBot(); setTimeout(function(){ var el = document.getElementById('cobpix-box') || document.querySelector('[id*="cobpix"]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 700); } },
@@ -4576,6 +4579,8 @@ button[style*="background:#3a1a1a"]{background:#c0392b!important;border:1px soli
     var fila = [], H = { headers: { 'Authorization': 'Bearer ' + u.token } };
     // 1) WhatsApp conectado? (hibernado conta como conectado)
     try { var w = await (await fetch('https://flashdrop-loja-bot-production.up.railway.app/api/loja/' + encodeURIComponent(u.username || u.id) + '/status')).json(); if (!w || (w.status !== 'connected' && w.status !== 'hibernated')) fila.push('whatsapp'); } catch (e) {}
+    // 1b) Atendente (robo que vende pelo cardapio) ligado?
+    try { var at = await (await fetch(API_D + '/atendente/config', H)).json(); if (at && !at.ativo) fila.push('atendente'); } catch (e) {}
     // 2) Confirmacao Premium ativa?
     try { var p = await (await fetch(API_D + '/cobranca-pix/minha', H)).json(); if (p && !p.ativo && !p.em_teste) fila.push('premium'); } catch (e) {}
     // 3) Cardapio com pelo menos 1 produto?
