@@ -489,6 +489,11 @@
       <button onclick="wppVerGrupos(this)" style="background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:10px 16px;border-radius:10px;cursor:pointer">📋 Ver grupos do robô</button>
       <div id="wpp-grupos" style="margin-top:10px"></div>
     </div>
+    <div class="card" style="border:2px solid #e74c3c">
+      <h3 style="margin:0 0 6px;color:#ff6b6b">❌ Avisos que falharam (24h)</h3>
+      <div style="font-size:12px;color:#aaa;margin-bottom:8px">Avisos pros clientes que não saíram (pedidos ainda não entregues). Toque em Reenviar.</div>
+      <div id="wpp-falhas">Carregando...</div>
+    </div>
     <div class="card" style="border:2px solid #ff7043">
       <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="wpp-limp" onchange="wppLimp()" style="width:22px;height:22px;accent-color:#ff7043"><b style="color:#ff7043;font-size:15px">🧹 Apagar conversas paradas</b></label>
       <div style="font-size:12px;color:#aaa;margin:6px 0;line-height:1.5">Uma vez por dia (quando o Flash Drop abre), apaga a conversa inteira das conversas <b>privadas</b> sem mensagem há mais de
@@ -939,8 +944,9 @@ function esc(v) {
           (o.obs ? '<div style="background:#1a1a1a;border:1px solid #ffcc00;border-radius:8px;padding:10px;margin:8px 0;color:#ffcc00"><span style="font-weight:bold">📋 Obs Motoboy: </span>' + esc(o.obs) + '</div>' : '') +
           mb +
           buildTimeline(o, (window._pedidoEventosMap || {})[o.id]) +
+          '<div id="avs-' + o.id + '"></div>' +
           '<div style="display:flex;gap:8px">' +
-            '<button class="btn btn-outline btn-sm" onclick="openEditOrder(' + o.id + ')">Editar</button>' + '<button class="btn btn-sm" style="background:#1a1a1a;color:#4caf50;border:1px solid #4caf50" onclick="printOrderAdmin(' + o.id + ')">🖨️ Imprimir</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="openEditOrder(' + o.id + ')">Editar</button>' + '<button class="btn btn-sm" style="background:#1a1a1a;color:#25D366;border:1px solid #25D366" onclick="admAvisos(' + o.id + ')">📨 Avisos</button>' + '<button class="btn btn-sm" style="background:#1a1a1a;color:#4caf50;border:1px solid #4caf50" onclick="printOrderAdmin(' + o.id + ')">🖨️ Imprimir</button>' +
             (status !== 'entregue' && status !== 'cancelado'
               ? '<button class="btn btn-danger btn-sm" onclick="cancelOrder(' + o.id + ')">Cancelar</button>' + (o.tipo_pagamento === 'ifood' && (status === 'coletado' || status === 'no_cliente') && !o.ifood_confirmado_em ? '<button class="btn btn-sm" style="background:#ff9500;color:#1a0d00;border:none;font-weight:800" onclick="finalizarSemIfood(' + o.id + ')">Finalizar sem iFood</button>' : '')
               : '') +
@@ -3013,7 +3019,27 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
     catch (er) { msg(er.message, '#ff6b6b'); }
     finally { if (btn) { btn.disabled = false; btn.textContent = '🧹 Limpar agora'; } }
   };
-  window.wppCarregar = function(){ msg(''); roboEstado(); limpEstado(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
+  function linhaAviso(a, ondeAtualizar){
+    var hr = a.criado_em ? new Date(a.criado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+    var st = a.ok === true ? '✅' : a.ok === false ? '❌' : '⏳';
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #333;font-size:12px"><span style="flex:1;min-width:180px">' + st + ' ' + (a.pedido_id ? '#' + a.pedido_id + ' · ' : '') + String(a.nome || a.tipo).replace(/</g, '&lt;') + ' (' + hr + ')' + (a.ok === false && a.erro ? '<br><span style="color:#ff8a80">' + String(a.erro).replace(/</g, '&lt;') + '</span>' : '') + '</span>' +
+      (a.ok !== true ? '<button onclick="admReenviar(' + a.id + ',this,' + (ondeAtualizar || 0) + ')" style="background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:6px 10px;border-radius:8px;cursor:pointer">🔁 Reenviar</button>' : '') + '</div>';
+  }
+  async function falhas(){ var b = document.getElementById('wpp-falhas'); if (!b) return; try { var l = await req('GET', '/admin/avisos'); b.innerHTML = l.length ? l.map(function(a){ return linhaAviso(a, 0); }).join('') : '<span style="color:#25D366">✅ Nenhum aviso falhou nas últimas 24h.</span>'; } catch (e) { b.textContent = e.message; } }
+  window.admAvisos = async function(id){
+    var b = document.getElementById('avs-' + id); if (!b) return;
+    if (b.getAttribute('data-aberto') === '1') { b.innerHTML = ''; b.removeAttribute('data-aberto'); return; }
+    b.setAttribute('data-aberto', '1'); b.innerHTML = '<div style="font-size:12px;color:#aaa">Carregando avisos...</div>';
+    try { var l = await req('GET', '/admin/avisos?pedido=' + id); b.innerHTML = '<div style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><div style="font-size:11px;color:#aaa;text-transform:uppercase;letter-spacing:1px">📨 Avisos pro cliente</div>' + (l.length ? l.map(function(a){ return linhaAviso(a, id); }).join('') : '<div style="font-size:12px;color:#888">Nenhum aviso registrado ainda.</div>') + '</div>'; }
+    catch (e) { b.textContent = e.message; }
+  };
+  window.admReenviar = async function(avisoId, btn, pedidoId){
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+    try { await req('POST', '/admin/avisos/' + avisoId + '/reenviar'); alert('✅ Aviso reenviado!'); }
+    catch (e) { alert(e.message); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = '🔁 Reenviar'; } falhas(); if (pedidoId) { var b = document.getElementById('avs-' + pedidoId); if (b) { b.removeAttribute('data-aberto'); window.admAvisos(pedidoId); } } }
+  };
+  window.wppCarregar = function(){ msg(''); roboEstado(); limpEstado(); falhas(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
   window.wppAcao = async function(acao, btn){
     if (acao === 'desconectar' && !confirm('Desconectar o WhatsApp do sistema?\n\nOs avisos param até você ler o QR de novo.')) return;
     if (btn) btn.disabled = true;
