@@ -489,6 +489,13 @@
       <button onclick="wppVerGrupos(this)" style="background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:10px 16px;border-radius:10px;cursor:pointer">📋 Ver grupos do robô</button>
       <div id="wpp-grupos" style="margin-top:10px"></div>
     </div>
+    <div class="card" style="border:2px solid #ff7043">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="wpp-limp" onchange="wppLimp()" style="width:22px;height:22px;accent-color:#ff7043"><b style="color:#ff7043;font-size:15px">🧹 Apagar conversas paradas</b></label>
+      <div style="font-size:12px;color:#aaa;margin:6px 0;line-height:1.5">Uma vez por dia (quando o robô liga), apaga a conversa inteira das conversas <b>privadas</b> sem mensagem há mais de
+        <input id="wpp-limp-dias" type="number" min="1" max="90" value="7" onchange="wppLimp()" style="width:55px;padding:4px;border-radius:6px;background:#1a1a2e;color:#fff;border:1px solid #444"> dias. Nunca apaga grupo nem conversa <b>fixada 📌</b>. Não tem volta.</div>
+      <div id="wpp-limp-info" style="font-size:12px;color:#ccc"></div>
+      <button onclick="wppLimpAgora(this)" style="margin-top:8px;background:#ff7043;border:none;color:#fff;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">🧹 Limpar agora</button>
+    </div>
     <div class="card">
       <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="wpp-mute" onchange="wppMute(this)" style="width:20px;height:20px"><b style="color:#ffb300">🧪 Modo teste: segurar as mensagens dos grupos</b></label>
       <div id="wpp-mute-info" style="font-size:12px;color:#aaa;margin-top:6px">Com ele ligado, nada vai pros grupos (mensagens pros clientes continuam saindo).</div>
@@ -2991,7 +2998,22 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
     try { var r = await req('POST', '/admin/robo-admin', { ativo: el.checked }); el.checked = !!r.ativo; msg(r.ativo ? ('✅ Robô atendente ligado' + (r.fd_aberto ? '.' : ' — ele começa a responder quando o Flash Drop abrir.')) : 'Robô atendente desligado.', '#25D366'); }
     catch (er) { el.checked = !el.checked; msg(er.message, '#ff6b6b'); }
   };
-  window.wppCarregar = function(){ msg(''); roboEstado(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
+  function limpInfo(c){ var i = document.getElementById('wpp-limp-info'); if (i) i.textContent = c && c.ultimaData ? 'Última limpeza: ' + c.ultimaData.split('-').reverse().join('/') + ' — ' + (c.ultimaQtd || 0) + ' conversa(s) apagada(s).' : 'Ainda não limpou nenhuma vez.'; }
+  async function limpEstado(){ try { var c = await req('GET', '/admin/wpp-sistema/limpeza'); document.getElementById('wpp-limp').checked = !!c.ativo; document.getElementById('wpp-limp-dias').value = c.dias || 7; limpInfo(c); } catch (e) {} }
+  window.wppLimp = async function(){
+    var ativo = document.getElementById('wpp-limp').checked, dias = parseInt(document.getElementById('wpp-limp-dias').value, 10) || 7;
+    try { var c = await req('POST', '/admin/wpp-sistema/limpeza', { ativo: ativo, dias: dias }); limpInfo(c); msg(ativo ? '🧹 Limpeza ligada: ' + c.dias + ' dias.' : 'Limpeza desligada.', '#ff7043'); }
+    catch (er) { msg(er.message, '#ff6b6b'); }
+  };
+  window.wppLimpAgora = async function(btn){
+    var dias = parseInt(document.getElementById('wpp-limp-dias').value, 10) || 7;
+    if (!confirm('Apagar AGORA todas as conversas privadas paradas há mais de ' + dias + ' dias?\n\nGrupos e conversas fixadas ficam. Não tem volta.')) return;
+    if (btn) { btn.disabled = true; btn.textContent = '🧹 Limpando... (pode levar alguns minutos)'; }
+    try { var c = await req('POST', '/admin/wpp-sistema/limpeza', { dias: dias, agora: true }); limpInfo(c); var r = c.resultado || {}; msg(r.ok ? '✅ ' + (r.apagadas || 0) + ' conversa(s) apagada(s).' : '⚠️ Não deu pra limpar agora' + (r.erro ? ': ' + r.erro : ' (o robô está conectado?)'), r.ok ? '#25D366' : '#ff6b6b'); }
+    catch (er) { msg(er.message, '#ff6b6b'); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = '🧹 Limpar agora'; } }
+  };
+  window.wppCarregar = function(){ msg(''); roboEstado(); limpEstado(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
   window.wppAcao = async function(acao, btn){
     if (acao === 'desconectar' && !confirm('Desconectar o WhatsApp do sistema?\n\nOs avisos param até você ler o QR de novo.')) return;
     if (btn) btn.disabled = true;
