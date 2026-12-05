@@ -4051,6 +4051,7 @@ window._cfNovoPedidoLoja = async function(){
     return '<div style="background:#0d0d1a;border:1px solid '+(c.ativo?'#25D366':'#333')+';border-radius:10px;padding:12px;margin-bottom:12px;">'+
       '<label style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><b style="color:#fff;font-size:14px;">'+titulo+'</b><input type="checkbox" id="msgcli-'+t+'-ativo" '+(c.ativo?'checked':'')+' style="width:22px;height:22px;accent-color:#25D366;"></label>'+
       '<div style="color:#aaa;font-size:12px;margin:6px 0;">'+explica.replace('{X}','<input id="msgcli-'+t+'-dias" type="number" min="1" max="365" value="'+(c.dias||'')+'" style="width:60px;'+inp+'">')+'</div>'+
+      '<div style="color:#aaa;font-size:12px;margin:6px 0;">🔁 Mandar de novo a cada <input id="msgcli-'+t+'-repetir" type="number" min="0" max="365" value="'+(c.repetir||0)+'" style="width:60px;'+inp+'"> dias se o cliente continuar sem pedir <span style="color:#777">(0 = só uma vez)</span></div>'+
       '<label style="display:block;color:#ddd;font-size:13px;margin:6px 0;"><input type="radio" name="msgcli-'+t+'-modo" value="sistema" '+(c.modo!=='proprio'?'checked':'')+' style="accent-color:#bb86fc;"> Mensagem pronta do sistema</label>'+
       '<div style="color:#888;font-size:11px;background:#1a1a2e;border-radius:6px;padding:6px 8px;margin:0 0 6px 22px;white-space:pre-wrap;">'+esc(sis)+'</div>'+
       '<label style="display:block;color:#ddd;font-size:13px;margin:6px 0;"><input type="radio" name="msgcli-'+t+'-modo" value="proprio" '+(c.modo==='proprio'?'checked':'')+' style="accent-color:#bb86fc;"> Escrever a minha (use {nome}, {dias}, {loja}, {cardapio})</label>'+
@@ -4083,7 +4084,7 @@ window._cfNovoPedidoLoja = async function(){
   window.msgcliMarcar = function(v){ document.querySelectorAll('.msgcli-cli').forEach(function(c){ c.checked = v; }); };
   function lerTipo(t){
     var modo = (document.querySelector('input[name=msgcli-'+t+'-modo]:checked')||{}).value || 'sistema';
-    return { ativo: document.getElementById('msgcli-'+t+'-ativo').checked, dias: document.getElementById('msgcli-'+t+'-dias').value, modo: modo, texto: document.getElementById('msgcli-'+t+'-texto').value };
+    return { ativo: document.getElementById('msgcli-'+t+'-ativo').checked, dias: document.getElementById('msgcli-'+t+'-dias').value, repetir: (document.getElementById('msgcli-'+t+'-repetir')||{}).value||0, modo: modo, texto: document.getElementById('msgcli-'+t+'-texto').value };
   }
   window.msgcliSalvar = async function(){
     try{
