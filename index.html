@@ -120,6 +120,7 @@
     <button class="tab-btn" onclick="showTab('promocoes', this)">🎯 Promoções</button>
     <button class="tab-btn" onclick="showTab('funcionamento', this); carregarFuncionamentoAdmin();">🕒 Horário de funcionamento</button>
     <button class="tab-btn" onclick="showTab('feriados', this); carregarFeriadosAdmin();">📅 Feriados</button>
+    <button class="tab-btn" onclick="showTab('wpp-sistema', this); wppCarregar();">🤖 WhatsApp do sistema</button>
   </div>
 
   <div class="content">
@@ -459,6 +460,33 @@
         <button class="btn" id="func-btn-seguir" onclick="manualFuncionamentoAdmin(null)" style="padding:9px 16px;background:#444;color:#fff">🕒 Seguir horário</button>
       </div>
       <div style="font-size:11px;color:#888;margin-top:8px;line-height:1.5">"Fechar agora" deixa fechado até você clicar "Abrir agora" ou "Seguir horário". "Abrir agora" deixa aberto até você clicar "Fechar agora" ou "Seguir horário". Só valem com a chave "Usar horário de funcionamento" ligada.</div>
+    </div>
+  </div>
+  <!-- WHATSAPP DO SISTEMA (robo flashdrop-whatsapp-bot, pelo backend) -->
+  <div id="wpp-sistema" class="section">
+    <div class="card">
+      <h3 style="margin:0 0 6px;color:#25D366">🤖 WhatsApp do sistema</h3>
+      <div style="font-size:12px;color:#aaa;margin-bottom:12px;line-height:1.5">O robô que manda os avisos pros grupos dos motoboys e pros clientes (coletado, motoboy chegou). Conecte e configure tudo por aqui.</div>
+      <div id="wpp-status" style="font-size:16px;font-weight:800;margin-bottom:10px">Carregando...</div>
+      <div id="wpp-qr-box" style="display:none;background:#fff;border-radius:12px;padding:12px;width:max-content;margin-bottom:10px"><img id="wpp-qr" alt="QR Code" style="width:260px;height:260px;display:block"></div>
+      <div id="wpp-qr-dica" style="display:none;font-size:13px;color:#ffd54f;margin-bottom:10px;line-height:1.5">📱 No celular do número do sistema: WhatsApp → ⋮ → <b>Dispositivos conectados</b> → <b>Conectar um dispositivo</b> e aponte pro QR acima.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button onclick="wppAcao('reconectar', this)" style="background:#1e88e5;border:none;color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;cursor:pointer">🔄 Reconectar</button>
+        <button onclick="wppAcao('desconectar', this)" style="background:#c0392b;border:none;color:#fff;font-weight:800;padding:10px 16px;border-radius:10px;cursor:pointer">⛔ Desconectar</button>
+      </div>
+      <div id="wpp-msg" style="font-size:12px;margin-top:8px;min-height:15px"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 6px;color:#25D366">👥 Grupos dos avisos</h3>
+      <div style="font-size:12px;color:#aaa;margin-bottom:10px">Escolha os grupos que recebem os pedidos (o robô precisa estar conectado e dentro do grupo).</div>
+      <div style="font-size:13px;margin-bottom:6px">Principal: <b id="wpp-g1">—</b></div>
+      <div style="font-size:13px;margin-bottom:10px">Secundário: <b id="wpp-g2">—</b></div>
+      <button onclick="wppVerGrupos(this)" style="background:#25D366;border:none;color:#0f2e1a;font-weight:800;padding:10px 16px;border-radius:10px;cursor:pointer">📋 Ver grupos do robô</button>
+      <div id="wpp-grupos" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="wpp-mute" onchange="wppMute(this)" style="width:20px;height:20px"><b style="color:#ffb300">🧪 Modo teste: segurar as mensagens dos grupos</b></label>
+      <div id="wpp-mute-info" style="font-size:12px;color:#aaa;margin-top:6px">Com ele ligado, nada vai pros grupos (mensagens pros clientes continuam saindo).</div>
     </div>
   </div>
   <!-- FERIADOS -->
@@ -2925,6 +2953,60 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
     var x = await chamar('POST', '/admin/rotas/' + rotaId + '/socorro', { confirmar: true }); alert(x.ok ? 'Socorro criado: rota #' + x.j.rota_nova + ' (' + fmt(x.j.total) + '). Os motoboys foram avisados.' : (x.j.error || 'Erro.')); window._fdRotaAdmin();
   };
   setInterval(function(){ var s2 = document.getElementById('rota-ifood'); if (s2 && s2.classList.contains('active')) window._fdRotaAdmin(); }, 20000);
+})();
+</script>
+<script>
+/* WhatsApp do sistema pelo painel admin (backend /admin/wpp-sistema -> robo do sistema) */
+(function(){
+  var API_W = 'https://flashdrop-backend-production.up.railway.app', timer = null, grupoNome = {};
+  function tk(){ try { return JSON.parse(localStorage.getItem('flashdrop_user') || '{}').token || ''; } catch (e) { return ''; } }
+  async function req(m, u, b){ var r = await fetch(API_W + u, { method: m, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tk() }, body: b ? JSON.stringify(b) : undefined }); var j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok) throw new Error(j.error || ('Erro ' + r.status)); return j; }
+  function msg(t, cor){ var el = document.getElementById('wpp-msg'); if (el) { el.textContent = t || ''; el.style.color = cor || '#aaa'; } }
+  function nomeG(id){ return id ? (grupoNome[id] || id) : 'não escolhido'; }
+  async function atualizar(){
+    var sec = document.getElementById('wpp-sistema'); if (!sec || !sec.classList.contains('active')) { clearInterval(timer); timer = null; return; }
+    try {
+      var e = await req('GET', '/admin/wpp-sistema/estado');
+      var st = e.status || {}, el = document.getElementById('wpp-status');
+      var txt = st.connected ? '🟢 Conectado' + (st.phone ? ' (' + st.phone + ')' : '') : st.state === 'AGUARDANDO_QR' ? '🟡 Aguardando leitura do QR Code' : st.state === 'SEM_RESPOSTA' ? '🔴 Robô não responde (pode estar reiniciando)' : '🔴 ' + (st.state === 'REINICIANDO' ? 'Reiniciando...' : 'Desconectado');
+      el.textContent = txt; el.style.color = st.connected ? '#25D366' : (st.state === 'AGUARDANDO_QR' ? '#ffd54f' : '#ff6b6b');
+      var tem = !!e.qr && !st.connected;
+      document.getElementById('wpp-qr-box').style.display = tem ? 'block' : 'none';
+      document.getElementById('wpp-qr-dica').style.display = tem ? 'block' : 'none';
+      if (tem) document.getElementById('wpp-qr').src = e.qr;
+      document.getElementById('wpp-g1').textContent = nomeG((e.grupos || {}).principal);
+      document.getElementById('wpp-g2').textContent = nomeG((e.grupos || {}).secundario);
+      var mu = document.getElementById('wpp-mute'); if (mu) mu.checked = !!(e.mute || {}).muted;
+      var mi = document.getElementById('wpp-mute-info'); if (mi && (e.mute || {}).muted) mi.textContent = 'LIGADO: ' + ((e.mute || {}).bloqueadas || 0) + ' mensagem(ns) segurada(s). Desligue pra voltar a mandar pros grupos.';
+    } catch (er) { msg(er.message, '#ff6b6b'); }
+  }
+  window.wppCarregar = function(){ msg(''); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
+  window.wppAcao = async function(acao, btn){
+    if (acao === 'desconectar' && !confirm('Desconectar o WhatsApp do sistema?\n\nOs avisos param até você ler o QR de novo.')) return;
+    if (btn) btn.disabled = true;
+    try { await req('POST', '/admin/wpp-sistema/' + acao); msg(acao === 'desconectar' ? 'Desconectado. Em alguns segundos aparece um QR novo.' : 'Reconectando... aguarde uns segundos.', '#25D366'); }
+    catch (er) { msg(er.message, '#ff6b6b'); }
+    finally { if (btn) btn.disabled = false; setTimeout(atualizar, 3000); }
+  };
+  window.wppVerGrupos = async function(btn){
+    var box = document.getElementById('wpp-grupos'); if (btn) btn.disabled = true; box.innerHTML = 'Carregando...';
+    try {
+      var gs = await req('GET', '/admin/wpp-sistema/grupos');
+      gs.forEach(function(g){ grupoNome[g.id] = g.name; });
+      box.innerHTML = gs.length ? gs.map(function(g){ var n = String(g.name || g.id).replace(/</g, '&lt;'); return '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #333"><span style="flex:1;min-width:140px;font-size:13px">' + n + '</span><button onclick="wppEscolher(\'principal\',\'' + g.id + '\')" style="background:#1e88e5;border:none;color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px">Usar como principal</button><button onclick="wppEscolher(\'secundario\',\'' + g.id + '\')" style="background:#6c5ce7;border:none;color:#fff;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px">Usar como secundário</button></div>'; }).join('') : 'O robô não está em nenhum grupo.';
+      atualizar();
+    } catch (er) { box.innerHTML = ''; msg(er.message, '#ff6b6b'); }
+    finally { if (btn) btn.disabled = false; }
+  };
+  window.wppEscolher = async function(grupo, id){
+    if (!confirm('Usar "' + (grupoNome[id] || id) + '" como grupo ' + grupo + '?')) return;
+    try { await req('POST', '/admin/wpp-sistema/grupo', { grupo: grupo, link: id }); msg('✅ Grupo ' + grupo + ' salvo.', '#25D366'); atualizar(); }
+    catch (er) { msg(er.message, '#ff6b6b'); }
+  };
+  window.wppMute = async function(el){
+    try { await req('POST', '/admin/wpp-sistema/modo-teste', { muted: el.checked }); msg(el.checked ? 'Modo teste ligado: nada vai pros grupos.' : 'Modo teste desligado: grupos voltaram a receber.', '#ffb300'); atualizar(); }
+    catch (er) { el.checked = !el.checked; msg(er.message, '#ff6b6b'); }
+  };
 })();
 </script>
 </body>
