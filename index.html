@@ -478,8 +478,16 @@
     </div>
     <div class="card" style="border:2px solid #25D366">
       <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="wpp-robo" onchange="wppRobo(this)" style="width:22px;height:22px;accent-color:#25D366"><b style="color:#25D366;font-size:15px">🤖 Robô atendente ligado</b></label>
-      <div id="wpp-robo-info" style="font-size:12px;color:#aaa;margin-top:6px;line-height:1.5">Responde sozinho quem chama no WhatsApp do sistema (menu: entrega, cadastro, como funciona...). Só funciona com o Flash Drop <b>aberto</b>, só em conversa privada. Se você responder alguém pelo celular, ele para naquela conversa por 30 min.</div>
+      <div id="wpp-robo-info" style="font-size:12px;color:#aaa;margin-top:6px;line-height:1.5">Responde sozinho quem chama no WhatsApp do sistema (menu: entrega, cadastro, como funciona...). Funciona no <b>horário do robô</b> (abaixo), só em conversa privada. As <b>entregas</b> seguem o horário do Flash Drop (com feriados): fechado, ele avisa e deixa agendar. Se você responder alguém pelo celular, ele para naquela conversa por 30 min.</div>
       <div id="wpp-robo-loja" style="font-size:12px;color:#ccc;margin-top:6px"></div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid #333">
+        <b style="color:#ffd166;font-size:14px">⏰ Horário do robô</b> <span id="wpp-h-agora" style="font-size:12px;margin-left:6px"></span>
+        <label style="display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer;font-size:13px;color:#ddd"><input type="checkbox" id="wpp-h-todos" onchange="wppHorTodos()" style="width:18px;height:18px;accent-color:#ffd166"> Mesmo horário todos os dias</label>
+        <div id="wpp-h-um" style="display:flex;gap:6px;align-items:center;font-size:13px;color:#ccc">das <input type="time" id="wpp-h-ini" style="padding:6px;border-radius:6px;border:1px solid #444;background:#111;color:#fff"> às <input type="time" id="wpp-h-fim" style="padding:6px;border-radius:6px;border:1px solid #444;background:#111;color:#fff"></div>
+        <div id="wpp-h-dias" style="display:none"></div>
+        <button onclick="wppHorSalvar()" style="margin-top:10px;padding:8px 16px;border:none;border-radius:8px;background:#ffd166;color:#000;font-weight:700;cursor:pointer">Salvar horário</button>
+        <div style="font-size:11px;color:#888;margin-top:6px">Fora desse horário o robô fica quieto. 23:59 = até meia-noite.</div>
+      </div>
     </div>
     <div class="card">
       <h3 style="margin:0 0 6px;color:#25D366">👥 Grupos dos avisos</h3>
@@ -2998,10 +3006,32 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
       var mi = document.getElementById('wpp-mute-info'); if (mi && (e.mute || {}).muted) mi.textContent = 'LIGADO: ' + ((e.mute || {}).bloqueadas || 0) + ' mensagem(ns) segurada(s). Desligue pra voltar a mandar pros grupos.';
     } catch (er) { msg(er.message, '#ff6b6b'); }
   }
-  async function roboEstado(){ try { var r = await req('GET', '/admin/robo-admin'); var c = document.getElementById('wpp-robo'); if (c) c.checked = !!r.ativo;
+  async function roboEstado(){ try { var r = await req('GET', '/admin/robo-admin'); var c = document.getElementById('wpp-robo'); if (c) c.checked = !!r.ativo; try { horPreencher(r.horario); horAgora(r); } catch (eh) {}
     var i = document.getElementById('wpp-robo-loja'); if (i) i.innerHTML = r.loja001 ? '📦 Entregas pedidas pelo robô (Pix) saem pela loja <b>' + String(r.loja001.nome || r.loja001.usuario).replace(/</g, '&lt;') + '</b> (' + (r.loja001.codigo || r.loja001.usuario) + ').' : '<b style="color:#ff6b6b">⚠️ Loja 001 não encontrada: a opção "Pedir uma entrega" vai chamar o atendente.</b>'; } catch (e) {} }
+  var _DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+  function horPreencher(h){
+    if (!h) return;
+    document.getElementById('wpp-h-todos').checked = h.todos !== false;
+    document.getElementById('wpp-h-ini').value = h.ini || '08:00'; document.getElementById('wpp-h-fim').value = h.fim || '23:59';
+    var html = '';
+    for (var d = 1; d <= 7; d++) { var k = d % 7, x = (h.dias || {})[k] || {};
+      html += '<div style="display:flex;gap:6px;align-items:center;font-size:13px;color:#ccc;margin:4px 0;flex-wrap:wrap"><span style="width:62px">' + _DIAS[k] + '</span>' +
+        '<input type="time" id="wpp-hd-ini-' + k + '" value="' + (x.ini || h.ini || '08:00') + '" style="padding:5px;border-radius:6px;border:1px solid #444;background:#111;color:#fff"> às ' +
+        '<input type="time" id="wpp-hd-fim-' + k + '" value="' + (x.fim || h.fim || '23:59') + '" style="padding:5px;border-radius:6px;border:1px solid #444;background:#111;color:#fff">' +
+        '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px"><input type="checkbox" id="wpp-hd-off-' + k + '"' + (x.off ? ' checked' : '') + '> não atende</label></div>';
+    }
+    document.getElementById('wpp-h-dias').innerHTML = html; wppHorTodos();
+  }
+  window.wppHorTodos = function(){ var t = document.getElementById('wpp-h-todos').checked; document.getElementById('wpp-h-um').style.display = t ? 'flex' : 'none'; document.getElementById('wpp-h-dias').style.display = t ? 'none' : 'block'; };
+  function horAgora(r){ var a = document.getElementById('wpp-h-agora'); if (a) a.innerHTML = r.no_horario ? '<span style="color:#25D366">● atendendo agora</span>' : '<span style="color:#ff6b6b">● fora do horário agora</span>'; }
+  window.wppHorSalvar = async function(){
+    var h = { todos: document.getElementById('wpp-h-todos').checked, ini: document.getElementById('wpp-h-ini').value || '08:00', fim: document.getElementById('wpp-h-fim').value || '23:59', dias: {} };
+    for (var k = 0; k < 7; k++) h.dias[k] = { ini: (document.getElementById('wpp-hd-ini-' + k) || {}).value || h.ini, fim: (document.getElementById('wpp-hd-fim-' + k) || {}).value || h.fim, off: !!(document.getElementById('wpp-hd-off-' + k) || {}).checked };
+    try { var r = await req('POST', '/admin/robo-admin', { horario: h }); horPreencher(r.horario); horAgora(r); msg('✅ Horário do robô salvo.', '#25D366'); }
+    catch (er) { msg(er.message, '#ff6b6b'); }
+  };
   window.wppRobo = async function(el){
-    try { var r = await req('POST', '/admin/robo-admin', { ativo: el.checked }); el.checked = !!r.ativo; msg(r.ativo ? ('✅ Robô atendente ligado' + (r.fd_aberto ? '.' : ' — ele começa a responder quando o Flash Drop abrir.')) : 'Robô atendente desligado.', '#25D366'); }
+    try { var r = await req('POST', '/admin/robo-admin', { ativo: el.checked }); el.checked = !!r.ativo; msg(r.ativo ? ('✅ Robô atendente ligado' + (r.no_horario ? '.' : ' — ele começa a responder no horário do robô.')) : 'Robô atendente desligado.', '#25D366'); }
     catch (er) { el.checked = !el.checked; msg(er.message, '#ff6b6b'); }
   };
   function limpInfo(c){ var i = document.getElementById('wpp-limp-info'); if (i) i.textContent = c && c.ultimaData ? 'Última limpeza: ' + c.ultimaData.split('-').reverse().join('/') + ' — ' + (c.ultimaQtd || 0) + ' conversa(s) apagada(s).' : 'Ainda não limpou nenhuma vez.'; }
