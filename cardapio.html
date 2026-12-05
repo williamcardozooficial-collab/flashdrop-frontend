@@ -1679,7 +1679,7 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
     // Promocao ativa vale tambem na entrega da loja (regra do dono: se a loja nao quer, desativa a promocao).
     // A forma usada pra conferir a promocao e a que o cliente escolheu (dinheiro/cartao/pix).
     window.calcularDescontoPromocao = async function(lojaId, subtotal, forma, frete){
-      if (modoFechado()) { var f = (document.getElementById('cf-forma') || {}).value || ''; if (f) forma = f === 'cartao' ? 'cartao_credito' : f; }
+      if (modoFechado()) { var f = (document.getElementById('cf-forma') || {}).value || ''; if (f) forma = f === 'cartao' ? 'cartao_credito' : f === 'aprox' ? 'cartao_aproximacao' : f; }
       return _desc.call(this, lojaId, subtotal, forma, frete);
     };
   }
