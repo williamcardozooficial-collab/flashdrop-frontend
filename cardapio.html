@@ -266,9 +266,16 @@ setTimeout(function(){btn.textContent='+ Adicionar';},900);
 }
 
 /* Cada chamada adiciona UMA nova linha independente no carrinho */
+/* Quantidade minima (minimos.js): o produto entra como UMA linha com qtd (preco unitario x qtd), sem observacao */
+window._qMin=window._qMin||{};window._pedMin=window._pedMin||0;
+function qMinDe(id){var q=parseInt(window._qMin[id],10)||0;return q>1?q:0;}
+function qtdL(i){return Math.max(1,parseInt(i&&i.qtd,10)||1);}
+function valL(i){return (parseFloat(i&&i.preco)||0)*qtdL(i);}
+function mudarQtd(lid,uid,v){var it=getCarrinho(lid).find(function(i){return i.uid===uid;});if(!it)return;var min=qMinDe(it.id)||1;var q=parseInt(v,10)||0;if(q<min){q=min;fdAlert('O mínimo desse produto é '+min+' unidades.');}if(q>100000)q=100000;it.qtd=q;atualizarBarra(lid);renderCartLista(lid);}
 function adicionarItem(lid,prod){
 var c=getCarrinho(lid);
-c.push({uid:gerarUid(),id:prod.id,nome:prod.nome,preco:prod.preco,adicionais:prod.adicionais||[],obs:prod.obs||'',valido_promocao:prod.valido_promocao});
+var _qm=qMinDe(prod.id);
+c.push({uid:gerarUid(),id:prod.id,nome:prod.nome,preco:prod.preco,qtd:_qm||undefined,adicionais:prod.adicionais||[],obs:_qm?'':(prod.obs||''),valido_promocao:prod.valido_promocao});
 atualizarBarra(lid);
 }
 
@@ -299,6 +306,7 @@ function duplicarItem(lid,uid){
 var c=getCarrinho(lid);
 var item=c.find(function(i){return i.uid===uid;});
 if(!item)return;
+if(qMinDe(item.id)){mudarQtd(lid,uid,qtdL(item)+qMinDe(item.id));return;}
 adicionarItem(lid,{id:item.id,nome:item.nome,preco:item.preco,adicionais:item.adicionais.slice(),obs:'',valido_promocao:item.valido_promocao});
 atualizarBarra(lid);
 renderCartLista(lid);
@@ -310,8 +318,8 @@ var item=c.find(function(i){return i.uid===uid;});
 if(item)item.obs=val;
 }
 
-function totalCarrinho(lid){return getCarrinho(lid).reduce(function(s,i){return s+i.preco;},0);}function totalCarrinhoValidoPromocao(lid){return getCarrinho(lid).reduce(function(s,i){return s+(i.valido_promocao!==false?i.preco:0);},0);}
-function qtdCarrinho(lid){return getCarrinho(lid).length;}
+function totalCarrinho(lid){return getCarrinho(lid).reduce(function(s,i){return s+valL(i);},0);}function totalCarrinhoValidoPromocao(lid){return getCarrinho(lid).reduce(function(s,i){return s+(i.valido_promocao!==false?valL(i):0);},0);}
+function qtdCarrinho(lid){return getCarrinho(lid).reduce(function(s,i){return s+qtdL(i);},0);}
 
 function atualizarBarra(lid){
 var bar=document.getElementById('carrinho-bar'),qtd=qtdCarrinho(lid);
@@ -341,6 +349,16 @@ tagsHtml+='<span class="cart-adicional-tag">'+esc(ad)+'<button class="tag-remove
 });
 tagsHtml+='</div>';
 }
+var _qm=qMinDe(it.id);
+if(_qm){return '<div class="cart-item">'+
+'<div class="cart-item-top">'+
+'<div class="cart-item-nome">'+esc(it.nome)+'</div>'+
+'<div style="display:flex;align-items:center;gap:8px;">'+
+'<div class="cart-item-preco">R$ '+valL(it).toFixed(2)+'</div>'+
+'<button class="btn-remover-item" onclick="removerLinha('+lid+',\''+it.uid+'\')">&#128465; Remover</button>'+
+'</div></div>'+tagsHtml+
+'<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#ccc;flex-wrap:wrap">Unidades: <button type="button" onclick="mudarQtd('+lid+',\''+it.uid+'\','+(qtdL(it)-1)+')" style="width:32px;height:32px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;font-size:16px;cursor:pointer">−</button><input type="number" min="'+_qm+'" step="1" value="'+qtdL(it)+'" onchange="mudarQtd('+lid+',\''+it.uid+'\',this.value)" style="width:80px;padding:6px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font-size:15px;text-align:center"><button type="button" onclick="mudarQtd('+lid+',\''+it.uid+'\','+(qtdL(it)+1)+')" style="width:32px;height:32px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;font-size:16px;cursor:pointer">+</button><span style="color:#888;font-size:12px">R$ '+it.preco.toFixed(2)+' cada · mínimo '+_qm+'</span></div>'+
+'</div>';}
 return '<div class="cart-item">'+
 '<div class="cart-item-top">'+
 '<div class="cart-item-nome">'+esc(it.nome)+'</div>'+
@@ -355,6 +373,7 @@ tagsHtml+
 '</div>';
 }).join('');
 document.getElementById('cart-total-val').textContent='R$ '+totalCarrinho(lid).toFixed(2);
+var _pmEl=document.getElementById('cart-pedmin');if(_pmEl){var _falta=(window._pedMin||0)-totalCarrinho(lid);_pmEl.style.display=_falta>0.004?'block':'none';_pmEl.innerHTML='&#9888;&#65039; Pedido mínimo da loja: <b>R$ '+(window._pedMin||0).toFixed(2).replace('.',',')+'</b> em produtos. Faltam <b>R$ '+Math.max(0,_falta).toFixed(2).replace('.',',')+'</b>.';}
 }
 function abrirCarrinho(){
 var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
@@ -572,6 +591,8 @@ btn.disabled=false;
 async function finalizarPedido(){
 var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
 var c=getCarrinho(lid);if(!c.length){fdAlert('Carrinho vazio!');return;}
+for(var _qi=0;_qi<c.length;_qi++){var _qmm=qMinDe(c[_qi].id);if(_qmm&&qtdL(c[_qi])<_qmm){fdAlert('O produto '+c[_qi].nome+' tem mínimo de '+_qmm+' unidades.');return;}}
+if(window._pedMin>0&&totalCarrinho(lid)+0.004<window._pedMin){fdAlert('O pedido mínimo da loja é R$ '+window._pedMin.toFixed(2).replace('.',',')+' em produtos (a entrega não entra). Faltam R$ '+(window._pedMin-totalCarrinho(lid)).toFixed(2).replace('.',',')+'.');return;}
 var nome=document.getElementById('ch-nome').value.trim();
 var cel=document.getElementById('ch-cel').value.trim();
 var cpf=document.getElementById('ch-cpf').value.trim();
@@ -603,7 +624,7 @@ var endCompleto=_cfRet?'Retirada na loja':rua+', '+numero+', '+bairro+', '+cidad
 var itens=c.map(function(i){
 var adText=i.adicionais&&i.adicionais.length?' ['+i.adicionais.join(' | ')+']':'';
 var obsText=i.obs?' (obs: '+i.obs+')':'';
-return '1x '+i.nome+adText+obsText+' (R$'+i.preco.toFixed(2)+')';
+return qtdL(i)+'x '+i.nome+adText+obsText+' (R$'+valL(i).toFixed(2)+')';
 }).join(' | ');
 var totalItens=totalCarrinho(lid);
 var isCartao=(pag==='cartao_credito'||pag==='cartao_debito')&&!(window._cardapioFechado&&window._cardapioFechado.modo);
@@ -623,7 +644,7 @@ var btn=document.getElementById('btn-finalizar');
 btn.disabled=true;btn.textContent='Gerando link de pagamento...';
 try{
 /* Montar array de itens para a preferencia */
-var itensMp=c.map(function(i){return{nome:i.nome,preco:parseFloat(i.preco.toFixed(2)),qtd:1};});
+var itensMp=c.map(function(i){return{nome:i.nome,preco:parseFloat(i.preco.toFixed(2)),qtd:qtdL(i)};});
 /* Adicionar taxa de entrega como item separado */
 if(taxaFinal>0)itensMp.push({nome:'Taxa de entrega',preco:taxaFinal,qtd:1});
 var mpRes=await fetch(API+'/mercadopago/checkout-pedido',{
@@ -664,7 +685,7 @@ tipo_pagamento:'pix',
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
 obs_coleta:'Itens: '+itens+_obsPromo,
 obs_entrega_loja:obs_entrega||null,
-plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,agendado_para:(window._agendQuando?window._agendQuando():0)||undefined,produtos_ids:getCarrinho(lojaGlobal.id).map(function(i){return i.id;}),
+plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,agendado_para:(window._agendQuando?window._agendQuando():0)||undefined,produtos_ids:getCarrinho(lojaGlobal.id).map(function(i){return i.id;}),produtos_qtd:getCarrinho(lojaGlobal.id).reduce(function(o,i){o[i.id]=(o[i.id]||0)+qtdL(i);return o;},{}),
 status:'pendente',
 complemento_coleta:null,
 complemento_entrega:complemento||null,
@@ -709,7 +730,7 @@ tipo_pagamento:pag,
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
 obs_coleta:'Itens: '+itens+_obsPromo,
 obs_entrega_loja:obs_entrega||null,
-plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,agendado_para:(window._agendQuando?window._agendQuando():0)||undefined,produtos_ids:getCarrinho(lojaGlobal.id).map(function(i){return i.id;}),
+plataforma:'cardapio',entrega_tipo:_cfRet?'retirada':'loja',cf_forma:_cfForma||undefined,cf_troco:_cfTroco||undefined,agendado_para:(window._agendQuando?window._agendQuando():0)||undefined,produtos_ids:getCarrinho(lojaGlobal.id).map(function(i){return i.id;}),produtos_qtd:getCarrinho(lojaGlobal.id).reduce(function(o,i){o[i.id]=(o[i.id]||0)+qtdL(i);return o;},{}),
 status:'pendente',
 complemento_coleta:null,
 complemento_entrega:complemento||null,
@@ -1191,6 +1212,8 @@ async function loadCardapio(lid){
 try{
 var rC=await fetch(API+'/categorias?loja_id='+lid);var cats=await rC.json();
 var rP=await fetch(API+'/produtos?loja_id='+lid);var prods=await rP.json();
+try{window._qMin={};(prods||[]).forEach(function(p){if(parseInt(p.qtd_min,10)>1)window._qMin[p.id]=parseInt(p.qtd_min,10);});}catch(eQm){}
+fetch(API+'/minimos/estado?loja_id='+lid,{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){window._pedMin=parseFloat(j.pedido_minimo)||0;}).catch(function(){});
 var sec=document.getElementById('cardapio-section');if(!sec)return;
 if(!Array.isArray(prods)||!prods.length){
 sec.innerHTML='<p style="color:#888;text-align:center;padding:30px">Nenhum produto disponivel.</p>';return;
@@ -1205,7 +1228,7 @@ return '<div class="prod-card">'+
 '<div class="prod-info">'+
 '<div class="prod-nome">'+esc(p.nome)+'</div>'+
 (p.descricao?'<div class="prod-desc">'+esc(p.descricao)+'</div>':'')+
-'<div class="prod-preco">R$ '+parseFloat(p.preco||0).toFixed(2)+'</div>'+
+'<div class="prod-preco">R$ '+parseFloat(p.preco||0).toFixed(2)+(parseInt(p.qtd_min,10)>1?' <span style="font-size:12px;color:#f5a623;font-weight:600">cada · mínimo '+parseInt(p.qtd_min,10)+' un.</span>':'')+'</div>'+
 '</div></div>'+
 '<button class="btn-add" data-lid="'+lid+'" data-id="'+p.id+'" data-nome="'+esc(p.nome)+'" data-preco="'+parseFloat(p.preco||0)+'" data-variacoes="'+esc(JSON.stringify(p.variacoes||[]))+'" data-valido="'+(p.valido_promocao!==false)+'" onclick="addFromBtn(this)">+ Adicionar</button>'+
 '</div>';
@@ -1369,6 +1392,7 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
 <span>Subtotal dos itens</span>
 <span class="taxa-val" id="cart-total-val">R$ 0,00</span>
 </div>
+<div id="cart-pedmin" style="display:none;background:#3a2500;border:1px solid #f5a623;color:#ffd38a;border-radius:10px;padding:10px;font-size:13px;margin:8px 0"></div>
 
 <div class="secao-checkout">
 <h4>&#128101; Seus dados</h4>
