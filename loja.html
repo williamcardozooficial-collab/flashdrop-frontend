@@ -3608,8 +3608,8 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
       renderItensPedidoLista(); if (typeof atualizarValorPedidoFromItens === 'function') atualizarValorPedidoFromItens();
     } catch (e2) {}
     var vp = document.getElementById('valorPedido'); if (vp && !(parseFloat(vp.value) > 0)) vp.value = (parseFloat(o.valor_pedido) || 0).toFixed(2);
-    var pc = String(o.obs_entrega_loja || '').match(/Cliente vai pagar: (\S+)/), pf = pc ? pc[1].toLowerCase() : '';
-    var pv = pf.indexOf('dinheiro') === 0 ? 'dinheiro' : (pf.indexOf('pix') === 0 ? 'pix_direto' : ((pf.indexOf('cart') === 0 || pf.indexOf('máq') === 0 || pf.indexOf('maq') === 0) ? 'maquina' : ''));
+    var pc = String(o.obs_entrega_loja || '').match(/Cliente vai pagar: ([^|]+)/), pf = pc ? pc[1].trim().toLowerCase() : '';
+    var pv = pf.indexOf('dinheiro') === 0 ? 'dinheiro' : (pf.indexOf('pix') === 0 ? 'pix_direto' : (/aproxima/.test(pf) ? 'cartao_aproximacao' : ((pf.indexOf('cart') === 0 || pf.indexOf('máq') === 0 || pf.indexOf('maq') === 0) ? 'maquina' : '')));
     if (pv) { var op = document.querySelector('.pag-opt[data-value="' + pv + '"]'); if (op && typeof selectPagOption === 'function') selectPagOption(op); }
     if (typeof calculateFee === 'function') { try { calculateFee(); } catch (e3) {} }
   };
