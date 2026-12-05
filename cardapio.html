@@ -539,14 +539,16 @@ var kmLimite=parseFloat(s.km_limite_faixa)||0;
 var pKmAcima=parseFloat(s.price_per_km_acima)||0;
 var pKmEfetivo=(kmLimite>0&&pKmAcima>0&&km>kmLimite)?pKmAcima:pKm;
 var taxa=Math.max(minFee,arrancada+km*pKmEfetivo);
-taxa=Math.ceil(taxa);var _extra=0;var _labels=[];if(s.taxa_noturna_ativa&&parseFloat(s.taxa_noturna)>0){var _dataBR=new Date(Date.now()-3*60*60*1000);var _nowH=_dataBR.toISOString().slice(11,16);var _diaSemana=_dataBR.getUTCDay();var _schedNoturna=null;try{_schedNoturna=s.taxa_noturna_horarios?JSON.parse(s.taxa_noturna_horarios):null;}catch(e){_schedNoturna=null;}var _diaCfgNoturna=(_schedNoturna&&_schedNoturna[_diaSemana])?_schedNoturna[_diaSemana]:null;var _ini=(_diaCfgNoturna&&_diaCfgNoturna.inicio)||s.taxa_noturna_hora_inicio||'22:00';var _fim=(_diaCfgNoturna&&_diaCfgNoturna.fim)||s.taxa_noturna_hora_fim||'06:00';var _not=false;if(_ini>_fim){_not=_nowH>=_ini||_nowH<_fim;}else{_not=_nowH>=_ini&&_nowH<_fim;}if(_not){_extra+=parseFloat(s.taxa_noturna);_labels.push('\ud83c\udf19 taxa noturna');}}if(s.taxa_chuva_ativa&&parseFloat(s.taxa_chuva)>0){_extra+=parseFloat(s.taxa_chuva);_labels.push('\ud83c\udf27\ufe0f taxa chuva');}taxa+=_extra;var _erEl=document.getElementById('taxa-extra-row');var _elEl=document.getElementById('taxa-extra-label');var _evEl=document.getElementById('taxa-extra-val');if(_erEl){_erEl.style.display='none';}
+/* Maquina de cartao com o Flash Drop: uma arrancada + km de ida e volta (km dobrado), mais as taxas ativas (noturna, chuva) uma vez */
+var _kmM=km*2;var _pM=(kmLimite>0&&pKmAcima>0&&_kmM>kmLimite)?pKmAcima:pKm;window._taxaMaqBase=Math.ceil(Math.max(minFee,arrancada+_kmM*_pM));
+taxa=Math.ceil(taxa);var _extra=0;var _labels=[];if(s.taxa_noturna_ativa&&parseFloat(s.taxa_noturna)>0){var _dataBR=new Date(Date.now()-3*60*60*1000);var _nowH=_dataBR.toISOString().slice(11,16);var _diaSemana=_dataBR.getUTCDay();var _schedNoturna=null;try{_schedNoturna=s.taxa_noturna_horarios?JSON.parse(s.taxa_noturna_horarios):null;}catch(e){_schedNoturna=null;}var _diaCfgNoturna=(_schedNoturna&&_schedNoturna[_diaSemana])?_schedNoturna[_diaSemana]:null;var _ini=(_diaCfgNoturna&&_diaCfgNoturna.inicio)||s.taxa_noturna_hora_inicio||'22:00';var _fim=(_diaCfgNoturna&&_diaCfgNoturna.fim)||s.taxa_noturna_hora_fim||'06:00';var _not=false;if(_ini>_fim){_not=_nowH>=_ini||_nowH<_fim;}else{_not=_nowH>=_ini&&_nowH<_fim;}if(_not){_extra+=parseFloat(s.taxa_noturna);_labels.push('\ud83c\udf19 taxa noturna');}}if(s.taxa_chuva_ativa&&parseFloat(s.taxa_chuva)>0){_extra+=parseFloat(s.taxa_chuva);_labels.push('\ud83c\udf27\ufe0f taxa chuva');}taxa+=_extra;window._taxaMaq=window._taxaMaqBase+_extra;var _erEl=document.getElementById('taxa-extra-row');var _elEl=document.getElementById('taxa-extra-label');var _evEl=document.getElementById('taxa-extra-val');if(_erEl){_erEl.style.display='none';}
 taxaCalculada=taxa;
 distanciaCalculada=km;
 _coordLojaFinal=coordLoja;
 _coordClienteFinal=coordCliente;
 var pag=document.getElementById('ch-pag').value;
 var isCartao=(pag==='cartao_credito'||pag==='cartao_debito')&&!(window._cardapioFechado&&window._cardapioFechado.modo);
-var taxaFinal=isCartao?taxa*2:taxa;
+var taxaFinal=isCartao?(window._taxaMaq||taxa*2):taxa;
 var lid=lojaGlobal.id;
 var totalItens=totalCarrinho(lid);
 /* REGRA DO DONO: o Flash Drop NÃO tem frete grátis. Promoção é só desconto no produto (a loja arca). A tele é sempre cheia. Não reintroduzir. */
@@ -605,7 +607,7 @@ return '1x '+i.nome+adText+obsText+' (R$'+i.preco.toFixed(2)+')';
 }).join(' | ');
 var totalItens=totalCarrinho(lid);
 var isCartao=(pag==='cartao_credito'||pag==='cartao_debito')&&!(window._cardapioFechado&&window._cardapioFechado.modo);
-var taxaFinal=isCartao?taxaCalculada*2:taxaCalculada;
+var taxaFinal=isCartao?(window._taxaMaq||taxaCalculada*2):taxaCalculada;
 /* REGRA DO DONO: o Flash Drop NÃO tem frete grátis. Promoção é só desconto no produto (a loja arca). A tele é sempre cheia. Não reintroduzir.
    taxaFinal (valor_total) nunca recebe desconto; o desconto sai só de totalItens (valor_pedido). O servidor confere a tele. */
 var _descontoRes=await calcularDescontoPromocao(lid,totalCarrinhoValidoPromocao(lid),pag,taxaFinal);
@@ -1124,7 +1126,7 @@ return;
 }
 var pag=document.getElementById('ch-pag').value;
 var isCartao=(pag==='cartao_credito'||pag==='cartao_debito')&&!(window._cardapioFechado&&window._cardapioFechado.modo);
-var taxaFinal=isCartao?taxaCalculada*2:taxaCalculada;
+var taxaFinal=isCartao?(window._taxaMaq||taxaCalculada*2):taxaCalculada;
 var lid=lojaGlobal?lojaGlobal.id:null;
 var totalItens=lid?totalCarrinho(lid):0;
 var totalFinal=totalItens+taxaFinal;
