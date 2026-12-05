@@ -476,6 +476,10 @@
       </div>
       <div id="wpp-msg" style="font-size:12px;margin-top:8px;min-height:15px"></div>
     </div>
+    <div class="card" style="border:2px solid #25D366">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="wpp-robo" onchange="wppRobo(this)" style="width:22px;height:22px;accent-color:#25D366"><b style="color:#25D366;font-size:15px">🤖 Robô atendente ligado</b></label>
+      <div id="wpp-robo-info" style="font-size:12px;color:#aaa;margin-top:6px;line-height:1.5">Responde sozinho quem chama no WhatsApp do sistema (menu: entrega, cadastro, como funciona...). Só funciona com o Flash Drop <b>aberto</b>, só em conversa privada. Se você responder alguém pelo celular, ele para naquela conversa por 30 min.</div>
+    </div>
     <div class="card">
       <h3 style="margin:0 0 6px;color:#25D366">👥 Grupos dos avisos</h3>
       <div style="font-size:12px;color:#aaa;margin-bottom:10px">Escolha os grupos que recebem os pedidos (o robô precisa estar conectado e dentro do grupo).</div>
@@ -2980,7 +2984,12 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
       var mi = document.getElementById('wpp-mute-info'); if (mi && (e.mute || {}).muted) mi.textContent = 'LIGADO: ' + ((e.mute || {}).bloqueadas || 0) + ' mensagem(ns) segurada(s). Desligue pra voltar a mandar pros grupos.';
     } catch (er) { msg(er.message, '#ff6b6b'); }
   }
-  window.wppCarregar = function(){ msg(''); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
+  async function roboEstado(){ try { var r = await req('GET', '/admin/robo-admin'); var c = document.getElementById('wpp-robo'); if (c) c.checked = !!r.ativo; } catch (e) {} }
+  window.wppRobo = async function(el){
+    try { var r = await req('POST', '/admin/robo-admin', { ativo: el.checked }); el.checked = !!r.ativo; msg(r.ativo ? ('✅ Robô atendente ligado' + (r.fd_aberto ? '.' : ' — ele começa a responder quando o Flash Drop abrir.')) : 'Robô atendente desligado.', '#25D366'); }
+    catch (er) { el.checked = !el.checked; msg(er.message, '#ff6b6b'); }
+  };
+  window.wppCarregar = function(){ msg(''); roboEstado(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
   window.wppAcao = async function(acao, btn){
     if (acao === 'desconectar' && !confirm('Desconectar o WhatsApp do sistema?\n\nOs avisos param até você ler o QR de novo.')) return;
     if (btn) btn.disabled = true;
