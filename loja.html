@@ -4516,6 +4516,79 @@ button[style*="background:#3a1a1a"]{background:#c0392b!important;border:1px soli
 #categorias-lista > div button{color:#fff!important;opacity:1!important}
 #categorias-lista > div button[onclick*="excluirCategoria"]{color:#ff8a80!important}
 </style>
+<script>
+/* ===== DICAS DE RECURSOS (ao entrar no painel) =====
+   Mostra, um de cada vez, so o que a loja ainda NAO usa: WhatsApp Bot, Confirmacao Premium, Cardapio.
+   Clientes: no maximo 1x por semana. Aparece uma vez por entrada no painel (sessao do navegador). */
+(function(){
+  var API_D = 'https://flashdrop-backend-production.up.railway.app';
+  function user(){ try { return JSON.parse(localStorage.getItem('flashdrop_user') || '{}'); } catch (e) { return {}; } }
+  var DICAS = {
+    whatsapp: { cor: '#25D366', cor2: '#128C7E', emoji: '🤖', titulo: 'Conecte seu WhatsApp', sub: 'e deixe o robô atender por você',
+      itens: ['💬 Responde seus clientes <b>sozinho</b>, a qualquer hora', '🛒 Mostra o cardápio e <b>monta o pedido</b> com endereço e pagamento', '📲 O pedido cai <b>direto no seu painel</b>, sem digitar nada', '🔔 Avisa o cliente quando o pedido sai e chega'],
+      botao: '📱 Conectar meu WhatsApp', acao: function(){ if (window.abrirWhatsappBot) abrirWhatsappBot(); } },
+    premium: { cor: '#ffb300', cor2: '#ff6f00', emoji: '💎', titulo: 'Confirmação Premium', sub: 'o Pix vai pro cliente sozinho',
+      itens: ['💸 Quando o cliente escolhe Pix, o robô já manda <b>o valor, o copia e cola e o QR Code</b> da sua chave', '🙌 Você <b>não precisa mais ficar mandando Pix</b> na mão', '🧾 O cliente manda o comprovante e você só confere', '🎁 Tem <b>teste grátis</b> pra experimentar'],
+      botao: '💎 Ativar a Confirmação Premium', acao: function(){ if (window.abrirWhatsappBot) abrirWhatsappBot(); setTimeout(function(){ var el = document.getElementById('cobpix-box') || document.querySelector('[id*="cobpix"]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 700); } },
+    cardapio: { cor: '#bb86fc', cor2: '#6c5ce7', emoji: '📋', titulo: 'Monte seu cardápio', sub: 'e venda até enquanto você trabalha',
+      itens: ['🔗 Um <b>link</b> pro cliente montar o pedido sozinho', '🤖 Com cardápio pronto, o <b>robô do WhatsApp vende por você</b>', '⏱️ Coloque <b>tempo de preparo</b>, horários e <b>encomendas</b> com dia marcado', '🎯 Crie <b>promoções</b> e adicionais nos produtos'],
+      botao: '📋 Montar meu cardápio', acao: function(){ if (window.showLojaTab) showLojaTab('cardapio'); } },
+    clientes: { cor: '#00d4ff', cor2: '#0077b6', emoji: '👥', titulo: 'Seus clientes de volta', sub: 'mensagens automáticas que trazem pedidos',
+      itens: ['📇 Todo cliente que pede fica salvo na aba <b>Clientes</b>', '💌 Mande mensagens automáticas pra quem <b>sumiu há dias</b>', '🎉 Avise de promoções e novidades com um toque', '📈 Cliente lembrado é <b>cliente que pede de novo</b>'],
+      botao: '👥 Ver meus clientes', acao: function(){ if (window.showLojaTab) showLojaTab('clientes'); } }
+  };
+  function css(){
+    if (document.getElementById('fd-dica-css')) return;
+    var st = document.createElement('style'); st.id = 'fd-dica-css';
+    st.textContent = '@keyframes fdDicaIn{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}@keyframes fdDicaPulo{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}' +
+      '#fd-dica-fundo{position:fixed;inset:0;background:rgba(5,5,20,.82);backdrop-filter:blur(4px);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px}' +
+      '#fd-dica{width:100%;max-width:400px;background:#14142a;border-radius:22px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:fdDicaIn .35s ease-out;font-family:inherit}' +
+      '#fd-dica .topo{padding:26px 20px 20px;text-align:center;color:#fff;position:relative}' +
+      '#fd-dica .emo{font-size:64px;line-height:1;display:inline-block;animation:fdDicaPulo 2s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}' +
+      '#fd-dica h2{margin:12px 0 4px;font-size:22px;font-weight:900}#fd-dica .sub{font-size:14px;opacity:.92}' +
+      '#fd-dica .x{position:absolute;top:10px;right:12px;background:rgba(0,0,0,.25);border:none;color:#fff;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer}' +
+      '#fd-dica ul{list-style:none;margin:0;padding:18px 20px 6px}#fd-dica li{color:#e8e8ff;font-size:14px;line-height:1.45;padding:8px 0;border-bottom:1px solid #24244a}#fd-dica li:last-child{border-bottom:none}' +
+      '#fd-dica .acoes{padding:14px 20px 20px;display:flex;flex-direction:column;gap:8px}' +
+      '#fd-dica .bt1{border:none;border-radius:14px;padding:14px;font-size:16px;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}' +
+      '#fd-dica .bt2{background:none;border:1px solid #3a3a66;border-radius:14px;padding:11px;font-size:14px;color:#aab;cursor:pointer}' +
+      '#fd-dica .pts{display:flex;gap:6px;justify-content:center;margin-top:12px}#fd-dica .pts i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}#fd-dica .pts i.on{background:#fff;width:20px;border-radius:4px}';
+    document.head.appendChild(st);
+  }
+  function mostrar(fila, i){
+    var velho = document.getElementById('fd-dica-fundo'); if (velho) velho.remove();
+    if (i >= fila.length) return;
+    var d = DICAS[fila[i]];
+    var pts = fila.length > 1 ? '<div class="pts">' + fila.map(function(_, k){ return '<i class="' + (k === i ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '';
+    var f = document.createElement('div'); f.id = 'fd-dica-fundo';
+    f.innerHTML = '<div id="fd-dica"><div class="topo" style="background:linear-gradient(135deg,' + d.cor + ',' + d.cor2 + ')"><button class="x" title="Fechar">✕</button>' +
+      '<div class="emo">' + d.emoji + '</div><h2>' + d.titulo + '</h2><div class="sub">' + d.sub + '</div>' + pts + '</div>' +
+      '<ul>' + d.itens.map(function(t){ return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+      '<div class="acoes"><button class="bt1" style="background:linear-gradient(135deg,' + d.cor + ',' + d.cor2 + ')">' + d.botao + '</button><button class="bt2">' + (i + 1 < fila.length ? 'Agora não → próximo' : 'Agora não') + '</button></div></div>';
+    document.body.appendChild(f);
+    var prox = function(){ mostrar(fila, i + 1); };
+    f.querySelector('.x').onclick = prox; f.querySelector('.bt2').onclick = prox;
+    f.onclick = function(ev){ if (ev.target === f) prox(); };
+    f.querySelector('.bt1').onclick = function(){ f.remove(); try { d.acao(); } catch (e) {} };
+  }
+  async function checar(){
+    var u = user(); if (!u.token || !u.id) return;
+    try { if (sessionStorage.getItem('fdDicasVistas') === '1') return; sessionStorage.setItem('fdDicasVistas', '1'); } catch (e) {}
+    var fila = [], H = { headers: { 'Authorization': 'Bearer ' + u.token } };
+    // 1) WhatsApp conectado? (hibernado conta como conectado)
+    try { var w = await (await fetch('https://flashdrop-loja-bot-production.up.railway.app/api/loja/' + encodeURIComponent(u.username || u.id) + '/status')).json(); if (!w || (w.status !== 'connected' && w.status !== 'hibernated')) fila.push('whatsapp'); } catch (e) {}
+    // 2) Confirmacao Premium ativa?
+    try { var p = await (await fetch(API_D + '/cobranca-pix/minha', H)).json(); if (p && !p.ativo && !p.em_teste) fila.push('premium'); } catch (e) {}
+    // 3) Cardapio com pelo menos 1 produto?
+    try { var pr = await (await fetch(API_D + '/produtos?loja_id=' + u.id, H)).json(); if (!Array.isArray(pr) || !pr.length) fila.push('cardapio'); } catch (e) {}
+    // 4) Clientes: no maximo 1x por semana
+    try { var ult = parseInt(localStorage.getItem('fdDicaClientes') || '0', 10); if (Date.now() - ult > 7 * 86400000) { fila.push('clientes'); localStorage.setItem('fdDicaClientes', String(Date.now())); } } catch (e) {}
+    if (!fila.length) return;
+    css(); mostrar(fila, 0);
+  }
+  window.fdMostrarDicas = function(){ try { sessionStorage.removeItem('fdDicasVistas'); } catch (e) {} checar(); };
+  setTimeout(checar, 2500);
+})();
+</script>
 </body></html>
 <script>
 function initAutocomplete(){
