@@ -4471,6 +4471,20 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mover); else mover();
 })();
 </script>
+<style id="fd-botoes-visiveis">
+/* Botoes que se misturavam com o fundo: cor propria e borda clara pra parecer botao */
+.fd-abas > button{background:#343a72!important;border:1.5px solid #7c8cff!important;color:#fff!important}
+.fd-abas > button:hover{background:#4550a0!important}
+.fd-abas > button[style*="187, 134, 252"],.fd-abas > button[style*="color:#bb86fc"]{background:var(--fd-grad)!important;border-color:#fff!important}
+#tab-solicitar-saldo{background:#16a34a!important;border:1.5px solid #4ade80!important;color:#fff!important}
+#tab-solicitar-saldo:hover{background:#15803d!important}
+button[style*="background:#2a2a4a"]{background:#4a5090!important;border:1px solid #9aa5ff!important;color:#fff!important}
+button[style*="background:#2a2a4a"]:hover{background:#5c64b0!important}
+button[style*="background:#3a1a1a"]{background:#c0392b!important;border:1px solid #ff8a80!important;color:#fff!important}
+#categorias-lista > div{background:#3a3f75!important;border:1.5px solid #8c96ff!important}
+#categorias-lista > div button{color:#fff!important;opacity:1!important}
+#categorias-lista > div button[onclick*="excluirCategoria"]{color:#ff8a80!important}
+</style>
 </body></html>
 <script>
 function initAutocomplete(){
