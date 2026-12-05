@@ -4180,7 +4180,8 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
         (est.em_teste?'<b style="color:#25D366;">🎁 Teste grátis: faltam '+est.dias_teste_restantes+' dia(s).</b>':'R$ 0,07 por mensagem do robô (no máximo 40 por conversa sem pedido).')+' Precisa do WhatsApp Bot conectado.</div>'+
         '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #1f5c35;"><b style="color:#fff;font-size:13px;">💰 Formas de pagamento que o robô oferece:</b>'+
         '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:13px;color:#ddd;">'+
-        atendChk('dinheiro','💵 Dinheiro')+atendChk('cartao','💳 Cartão')+atendChk('pix','💸 Pix')+'</div>'+
+        atendChk('dinheiro','💵 Dinheiro')+atendChk('aprox','💳 Cartão por aproximação')+atendChk('maquina','💳 Máquina de cartão')+atendChk('pix','💸 Pix')+'</div>'+
+        '<div style="color:#ffd54f;font-size:11px;margin-top:6px;line-height:1.5;">💳 <b>Cartão por aproximação</b>: só aproximação, só com entrega do Flash Drop.<br>💳 <b>Máquina de cartão</b>: com o Flash Drop entregando, a tele é cobrada <b>ida e volta</b>. Com a sua loja entregando, é a sua máquina e <b>não</b> cobra ida e volta.</div>'+
         '<div style="color:#aaa;font-size:11px;margin-top:6px;line-height:1.5;">Se o cliente escolher <b>Pix</b>, o robô já manda o valor com o <b>copia e cola e o QR Code</b> (R$ 0,50 por Pix, igual à Confirmação Premium).'+
         (est.pix_tem_chave?'':' <b style="color:#ffb547;">⚠️ Cadastre sua chave Pix na Confirmação Premium (tela do 🤖 WhatsApp Bot) pra opção Pix aparecer.</b>')+'</div></div>'+
         sugHtml()+'</div>';
