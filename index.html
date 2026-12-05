@@ -2980,8 +2980,8 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
     try {
       var e = await req('GET', '/admin/wpp-sistema/estado');
       var st = e.status || {}, el = document.getElementById('wpp-status');
-      var txt = st.connected ? '🟢 Conectado' + (st.phone ? ' (' + st.phone + ')' : '') : st.state === 'AGUARDANDO_QR' ? '🟡 Aguardando leitura do QR Code' : st.state === 'SEM_RESPOSTA' ? '🔴 Robô não responde (pode estar reiniciando)' : '🔴 ' + (st.state === 'REINICIANDO' ? 'Reiniciando...' : 'Desconectado');
-      el.textContent = txt; el.style.color = st.connected ? '#25D366' : (st.state === 'AGUARDANDO_QR' ? '#ffd54f' : '#ff6b6b');
+      var txt = st.connected ? '🟢 Conectado' + (st.phone ? ' (' + st.phone + ')' : '') : st.state === 'AGUARDANDO_QR' ? '🟡 Aguardando leitura do QR Code' : st.state === 'SEM_RESPOSTA' ? '🔴 Robô não responde (pode estar reiniciando)' : st.state === 'DORMINDO' ? '😴 Dormindo (Flash Drop fechado) — acorda sozinho quando abrir ou quando precisar mandar aviso' : st.state === 'ACORDANDO' ? '⏳ Acordando...' : '🔴 ' + (st.state === 'REINICIANDO' ? 'Reiniciando...' : 'Desconectado');
+      el.textContent = txt; el.style.color = st.connected ? '#25D366' : (st.state === 'AGUARDANDO_QR' || st.state === 'DORMINDO' || st.state === 'ACORDANDO' ? '#ffd54f' : '#ff6b6b');
       var tem = !!e.qr && !st.connected;
       document.getElementById('wpp-qr-box').style.display = tem ? 'block' : 'none';
       document.getElementById('wpp-qr-dica').style.display = tem ? 'block' : 'none';
