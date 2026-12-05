@@ -1587,7 +1587,7 @@ var fpd=document.getElementById('fp-pix-direto');if(fpd)fpd.checked=formas.inclu
 async function carregarStatusOnline(){
 var u=JSON.parse(localStorage.getItem('flashdrop_user')||'{}');
 try{
-var r=await fetch(API+'/users/'+u.id);
+var r=await fetch(API+'/users/'+u.id,{cache:'no-store'});
 var data=await r.json();
 u.loja_online=data.loja_online;
 u.loja_horario_offline=data.loja_horario_offline;u.loja_horario_automatico=data.loja_horario_automatico;u.loja_horarios_semana=data.loja_horarios_semana;
@@ -1634,7 +1634,9 @@ if(btnAg)btnAg.style.display='none';
 
 async function toggleLojaOnline(){
 var u=JSON.parse(localStorage.getItem('flashdrop_user')||'{}');
+/* O estado vale o do servidor (pode ter mudado por outro aparelho ou pelo horario automatico com a tela aberta) */
 var isOnline=u.loja_online;
+try{var _rs=await fetch(API+'/users/'+u.id,{cache:'no-store'});if(_rs.ok){var _ds=await _rs.json();if(typeof _ds.loja_online==='boolean')isOnline=_ds.loja_online;}}catch(eSt){}
 var novoStatus=!isOnline;
 var payload={loja_online:novoStatus};
 if(!novoStatus)payload.loja_horario_offline=null;
