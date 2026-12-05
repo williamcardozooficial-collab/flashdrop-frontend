@@ -507,6 +507,25 @@ async function launchNow(orderId) {
   } catch(e) { tg.showAlert('Erro: ' + e.message); }
 }
 
+// Loja escolhe a hora de chamar o motoboy (ex: 10:30): o sistema calcula os minutos e atualiza o contador
+async function mudarHoraPreparo(orderId, hhmm, antes) {
+  var m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/); if (!m) return;
+  var d = new Date(); d.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+  var alvo = d.getTime();
+  if (alvo < Date.now() - 60000) {
+    var inp = document.getElementById('lh-' + orderId);
+    if (await fdConfirm('Esse horário (' + hhmm + ') já passou. Quer chamar o motoboy agora?')) { launchNow(orderId); }
+    else if (inp) inp.value = antes || '';
+    return;
+  }
+  try {
+    var r = await fetch(API + '/orders/' + orderId, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ launch_at: Math.max(Date.now(), alvo) }) });
+    if (!r.ok) { tg.showAlert('Erro ao atualizar o horário.'); return; }
+    var min = Math.max(0, Math.round((alvo - Date.now()) / 60000));
+    tg.showAlert('✅ Motoboy será chamado às ' + hhmm + ' (daqui ' + (min >= 60 ? Math.floor(min / 60) + 'h ' + (min % 60) + 'min' : min + ' min') + ').');
+    loadData();
+  } catch(e) { tg.showAlert('Erro: ' + e.message); }
+}
 async function editPreparoTime(orderId, currentLaunchAt) {
   var remMs = Math.max(0, currentLaunchAt - Date.now());
   var remMin = Math.round(remMs / 60000);
@@ -565,6 +584,9 @@ h+='<div style="font-size:13px;margin:4px 0"><strong>&#128100; Cliente:</strong>
     h+='<div style="margin-top:8px">';
     if(o.status==="em_preparo"&&o.launch_at>0){
       h+='<div class="timer-preparo"><div class="timer-text"><span>⏳</span><span id="lt-'+o.id+'" style="font-weight:700;font-size:14px">Calculando...</span></div>';
+      // Hora em que o motoboy vai ser chamado (editavel: trocou a hora, o contador acompanha)
+      var _lh=new Date(parseInt(o.launch_at)),_lhv=('0'+_lh.getHours()).slice(-2)+':'+('0'+_lh.getMinutes()).slice(-2);
+      h+='<div style="display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px;font-weight:700;color:#ffd54f">🕒 Chama às <input type="time" id="lh-'+o.id+'" value="'+_lhv+'" onchange="mudarHoraPreparo('+o.id+',this.value,\''+_lhv+'\')" style="background:#2a1f00;color:#ffd54f;border:2px solid #ffb300;border-radius:8px;padding:4px 8px;font-size:15px;font-weight:800"></div>';
       h+='<div class="timer-actions"><button class="btn-launch" onclick="launchNow('+o.id+')" style="margin-top:0">🚀 Chamar Agora</button>';
       h+='<button class="btn-edit-timer" onclick="editPreparoTime('+o.id+','+o.launch_at+')" style="margin-top:0">✏️ Editar Tempo</button></div></div>';
     }
