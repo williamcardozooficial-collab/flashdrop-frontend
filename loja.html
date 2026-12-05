@@ -4450,6 +4450,27 @@ window.msgcliNaoEnviar = async function(id, naoEnviar){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', carregar); else carregar();
 })();
 </script>
+<script>
+/* Configuracoes do cardapio: os blocos de pagamento, entrega, preparo/encomendas e pagamento online
+   saem da tela principal e ficam dentro do Cardapio, numa caixa que abre e fecha (fechada por padrao). */
+(function(){
+  function mover(){
+    var sec = document.getElementById('sec-cardapio'); if (!sec) return;
+    if (document.getElementById('cfg-cardapio')) return;
+    var box = document.createElement('details'); box.id = 'cfg-cardapio';
+    box.style.cssText = 'background:#1a1a2e;border:1px solid #2a2a4a;border-radius:10px;padding:10px 12px;margin-bottom:14px';
+    box.innerHTML = '<summary style="cursor:pointer;font-weight:800;font-size:14px;color:#bb86fc;list-style:none">⚙️ Configurações do cardápio <span style="font-size:11px;color:#888;font-weight:400">(toque pra abrir)</span></summary><div id="cfg-cardapio-corpo" style="margin-top:8px"></div>';
+    sec.insertBefore(box, sec.firstChild);
+    var corpo = document.getElementById('cfg-cardapio-corpo');
+    ['loja-formas-pag-bar', 'loja-entrega-cf-bar', 'loja-agend-bar', 'loja-pix-bar'].forEach(function(id){
+      var el = document.getElementById(id); if (!el) return;
+      el.style.margin = '8px 0 0'; corpo.appendChild(el);
+    });
+    var atend = document.getElementById('atend-box'); if (atend) sec.insertBefore(atend, sec.firstChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mover); else mover();
+})();
+</script>
 </body></html>
 <script>
 function initAutocomplete(){
