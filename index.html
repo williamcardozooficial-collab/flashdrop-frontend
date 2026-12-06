@@ -72,17 +72,18 @@
    robo do sistema = codigo WA- + plataforma telegram; robo da loja = codigo WA-; cardapio = plataforma cardapio; resto = criado pela loja. */
 window.fdOrigem = function(o){
   o = o || {}; var cod = String(o.cod_pedido || '');
-  if (/^WA-/.test(cod) && o.plataforma === 'telegram') return { k: 'robo_fd', i: '🛵', t: 'Robô Flash Drop', c: '#8e44ad' };
-  if (/^WA-/.test(cod)) return { k: 'robo_loja', i: '🤖', t: 'Robô da loja', c: '#16a085' };
-  if (o.plataforma === 'cardapio') return { k: 'cardapio', i: '📱', t: 'Cardápio', c: '#e67e22' };
-  return { k: 'loja', i: '🏪', t: 'Criado pela loja', c: '#2980b9' };
+  if (/^WA-/.test(cod) && o.plataforma === 'telegram') return { k: 'robo_fd', i: '🛵', t: 'Robô Flash Drop', c: '#8e2de2' };
+  if (/^WA-/.test(cod)) return { k: 'robo_loja', i: '🤖', t: 'Robô da loja', c: '#1faa59' };
+  if (/^cardapio/.test(o.plataforma || '') || o.so_cardapio) return { k: 'cardapio', i: '📱', t: 'Cardápio', c: '#f39c12' };
+  return { k: 'loja', i: '🏪', t: 'Criado pela loja', c: '#1e6fd9' };
 };
-window.fdCarimbo = function(o){ var x = window.fdOrigem(o); return '<span title="Origem do pedido" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;border:2px dashed ' + x.c + ';color:' + x.c + ';background:rgba(255,255,255,.92);font-size:11px;font-weight:800;white-space:nowrap;vertical-align:middle;transform:rotate(-2deg)">' + x.i + ' ' + x.t + '</span>'; };
+window.fdCarimbo = function(o){ var x = window.fdOrigem(o); return '<span title="Origem do pedido" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.85);color:#fff;background:' + x.c + ';box-shadow:0 1px 4px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.3);font-size:11px;font-weight:800;white-space:nowrap;vertical-align:middle;transform:rotate(-2deg)">' + x.i + ' ' + x.t + '</span>'; };
 window.fdContagemOrigem = function(orders, comFD){
   var n = { loja: 0, cardapio: 0, robo_loja: 0, robo_fd: 0 };
   (orders || []).forEach(function(o){ if (o && o.status !== 'cancelado' && !/^cancelado/.test(o.status || '')) n[window.fdOrigem(o).k]++; });
-  var p = ['🏪 Loja <b>' + n.loja + '</b>', '📱 Cardápio <b>' + n.cardapio + '</b>', '🤖 Robô da loja <b>' + n.robo_loja + '</b>']; if (comFD) p.push('🛵 Robô Flash Drop <b>' + n.robo_fd + '</b>');
-  return '<div class="fd-origem-cont" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#1b1f2e;border:1px solid #3a4160;color:#ddd;font-size:13px;line-height:1.7">📊 <b>De onde vieram os pedidos</b> (sem cancelados): ' + p.join(' · ') + '</div>';
+  var pill = function(cor, txt, v){ return '<span style="display:inline-block;margin:2px 3px;padding:2px 9px;border-radius:10px;background:' + cor + ';color:#fff;font-weight:700">' + txt + ' ' + v + '</span>'; };
+  var p = [pill('#1e6fd9', '🏪 Loja', n.loja), pill('#f39c12', '📱 Cardápio', n.cardapio), pill('#1faa59', '🤖 Robô da loja', n.robo_loja)]; if (comFD) p.push(pill('#8e2de2', '🛵 Robô Flash Drop', n.robo_fd));
+  return '<div class="fd-origem-cont" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#1b1f2e;border:1px solid #3a4160;color:#ddd;font-size:13px;line-height:1.7">📊 <b>De onde vieram os pedidos</b> (sem cancelados): ' + p.join(' ') + '</div>';
 };
 </script>
 </head>
