@@ -217,6 +217,13 @@ filter: invert(70%) sepia(60%) saturate(400%) hue-rotate(0deg) !important;
   #banner-promocoes > div { animation: pulsePromo 2.5s ease-in-out infinite; }
   @keyframes promoFade{0%{opacity:0;transform:translateY(6px);}100%{opacity:1;transform:translateY(0);}}
 </style>
+<script>
+/* Mesmo calculo do servidor (tele_loja.js) */
+function fdTeleLojaCalc(modo,t,km){km=Math.max(0,parseFloat(km)||0);t=t||{};
+if(modo==='km'){var k=t.km||{};if(!(k.preco_km>0))return null;var p=(k.km_limite>0&&k.preco_km_acima>0&&km>k.km_limite)?k.preco_km_acima:k.preco_km;return Math.ceil(Math.max(k.minima||0,(k.arrancada||0)+km*p));}
+if(modo==='faixa'){var f=t.faixas||[];if(!f.length)return null;var r=Math.round(km*10)/10;for(var i=0;i<f.length;i++)if(r<=f[i].ate)return f[i].valor;return t.acima_por_km>0?Math.ceil(km*t.acima_por_km):f[f.length-1].valor;}
+return null;}
+</script>
 </head>
 <body>
 <header>
@@ -561,6 +568,8 @@ var taxa=Math.max(minFee,arrancada+km*pKmEfetivo);
 /* Maquina de cartao com o Flash Drop: uma arrancada + km de ida e volta (km dobrado), mais as taxas ativas (noturna, chuva) uma vez */
 var _kmM=km*2;var _pM=(kmLimite>0&&pKmAcima>0&&_kmM>kmLimite)?pKmAcima:pKm;window._taxaMaqBase=Math.ceil(Math.max(minFee,arrancada+_kmM*_pM));
 taxa=Math.ceil(taxa);var _extra=0;var _labels=[];if(s.taxa_noturna_ativa&&parseFloat(s.taxa_noturna)>0){var _dataBR=new Date(Date.now()-3*60*60*1000);var _nowH=_dataBR.toISOString().slice(11,16);var _diaSemana=_dataBR.getUTCDay();var _schedNoturna=null;try{_schedNoturna=s.taxa_noturna_horarios?JSON.parse(s.taxa_noturna_horarios):null;}catch(e){_schedNoturna=null;}var _diaCfgNoturna=(_schedNoturna&&_schedNoturna[_diaSemana])?_schedNoturna[_diaSemana]:null;var _ini=(_diaCfgNoturna&&_diaCfgNoturna.inicio)||s.taxa_noturna_hora_inicio||'22:00';var _fim=(_diaCfgNoturna&&_diaCfgNoturna.fim)||s.taxa_noturna_hora_fim||'06:00';var _not=false;if(_ini>_fim){_not=_nowH>=_ini||_nowH<_fim;}else{_not=_nowH>=_ini&&_nowH<_fim;}if(_not){_extra+=parseFloat(s.taxa_noturna);_labels.push('\ud83c\udf19 taxa noturna');}}if(s.taxa_chuva_ativa&&parseFloat(s.taxa_chuva)>0){_extra+=parseFloat(s.taxa_chuva);_labels.push('\ud83c\udf27\ufe0f taxa chuva');}taxa+=_extra;window._taxaMaq=window._taxaMaqBase+_extra;var _erEl=document.getElementById('taxa-extra-row');var _elEl=document.getElementById('taxa-extra-label');var _evEl=document.getElementById('taxa-extra-val');if(_erEl){_erEl.style.display='none';}
+/* Entrega da loja com tabela propria (por km ou por faixa): vale a tabela dela, pelo km da rota (sem chuva/noturna, sem retorno) */
+try{var _cfT=window._cardapioFechado||{};if(_cfT.modo&&!_cfT.retirada&&(_cfT.entrega_modo==='km'||_cfT.entrega_modo==='faixa')){var _vt=fdTeleLojaCalc(_cfT.entrega_modo,_cfT.entrega_tabela||{},km);if(_vt!==null){taxa=_vt;_extra=0;_labels=[];}}}catch(eTL){}
 taxaCalculada=taxa;
 distanciaCalculada=km;
 _coordLojaFinal=coordLoja;

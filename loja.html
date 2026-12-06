@@ -146,6 +146,21 @@ window.fdContagemOrigem = function(orders, comFD){
 <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer"><input type="radio" name="cf-modo" id="cf-modo-plat" onchange="_fdCfSalvar()" style="width:18px;height:18px"> <span>Tabela do Flash Drop <span style="color:#888">(calculado pela distância)</span></span></label>
 <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer"><input type="radio" name="cf-modo" id="cf-modo-fixo" onchange="_fdCfSalvar()" style="width:18px;height:18px"> <span>Valor fixo: R$ <input id="cf-fixo" inputmode="decimal" placeholder="8,00" onchange="document.getElementById('cf-modo-fixo').checked=true;_fdCfSalvar()" style="width:70px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"></span></label>
 <label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer"><input type="radio" name="cf-modo" id="cf-modo-sem" onchange="_fdCfSalvar()" style="width:18px;height:18px"> <span>Informo o valor em cada pedido <span style="color:#888">(depois de aceitar)</span></span></label>
+<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer"><input type="radio" name="cf-modo" id="cf-modo-km" onchange="_fdTabMostrar()" style="width:18px;height:18px"> <span>📏 Minha tabela <b>por km</b> <span style="color:#888">(arrancada + valor por km)</span></span></label>
+<label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:#ccc;cursor:pointer"><input type="radio" name="cf-modo" id="cf-modo-faixa" onchange="_fdTabMostrar()" style="width:18px;height:18px"> <span>📋 Minha tabela <b>por faixa de km</b> <span style="color:#888">(até 3,9 km = R$ 10…)</span></span></label>
+<div id="cf-tab-km" style="display:none;margin:6px 0 8px 26px;padding:10px;border:1px solid #3a3a6a;border-radius:10px;background:#141430;font-size:13px;color:#ccc;line-height:2.2">
+Arrancada R$ <input id="tk-arr" inputmode="decimal" placeholder="3,00" style="width:64px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"> &nbsp; + R$ <input id="tk-km" inputmode="decimal" placeholder="1,80" style="width:64px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"> por km<br>
+Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style="width:64px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"><br>
+<span style="color:#999">Opcional:</span> acima de <input id="tk-lim" inputmode="decimal" placeholder="8" style="width:48px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"> km, cobrar R$ <input id="tk-acima" inputmode="decimal" placeholder="1,50" style="width:56px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"> por km
+</div>
+<div id="cf-tab-faixa" style="display:none;margin:6px 0 8px 26px;padding:10px;border:1px solid #3a3a6a;border-radius:10px;background:#141430;font-size:13px;color:#ccc">
+<div id="tf-linhas"></div>
+<button type="button" onclick="_fdTabFaixa()" style="margin:6px 0;padding:6px 12px;border-radius:8px;border:1px dashed #6c63ff;background:transparent;color:#a99cff;cursor:pointer">+ Adicionar faixa</button>
+<div style="margin-top:4px">Acima da última faixa: R$ <input id="tf-acima" inputmode="decimal" placeholder="2,00" style="width:60px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333"> por km rodado <span style="color:#888">(vazio = vale a última faixa)</span></div>
+</div>
+<div id="cf-tab-sim" style="display:none;margin:0 0 8px 26px;font-size:13px;color:#ccc">🧮 Simular: <input id="ts-km" inputmode="decimal" placeholder="5" style="width:50px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333" oninput="_fdTabSim()"> km = <b id="ts-val" style="color:#7ee2a0">—</b>
+<button type="button" onclick="_fdCfSalvar()" style="margin-left:10px;padding:7px 14px;border-radius:8px;border:none;background:#6c63ff;color:#fff;font-weight:700;cursor:pointer">Salvar tabela</button>
+<div style="font-size:11px;color:#888;margin-top:4px">O km é sempre pela rota das ruas. Não cobra retorno.</div></div>
 <div style="font-size:12px;color:#aaa;margin:8px 0 4px;border-top:1px solid #2a2a4a;padding-top:8px">Formas de pagamento que o cliente pode escolher (paga direto pra sua loja):</div>
 <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:#ccc">
 <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cf-forma" value="dinheiro" onchange="_fdCfSalvar()" style="width:18px;height:18px"> 💵 Dinheiro</label>
@@ -3680,8 +3695,10 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
     if (!uid) return;
     bar._ok = true;
     fetch(API_CF + '/users/' + uid, { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(u){
-      var md = u.loja_entrega_modo === 'fixo' ? 'fixo' : (!u.loja_entrega_modo || u.loja_entrega_modo === 'plataforma' ? 'plat' : 'sem');
+      var md = u.loja_entrega_modo === 'fixo' || u.loja_entrega_modo === 'km' || u.loja_entrega_modo === 'faixa' ? u.loja_entrega_modo : (!u.loja_entrega_modo || u.loja_entrega_modo === 'plataforma' ? 'plat' : 'sem');
       document.getElementById('cf-modo-plat').checked = md === 'plat'; document.getElementById('cf-modo-sem').checked = md === 'sem'; document.getElementById('cf-modo-fixo').checked = md === 'fixo';
+      document.getElementById('cf-modo-km').checked = md === 'km'; document.getElementById('cf-modo-faixa').checked = md === 'faixa';
+      _fdTabPreencher(u.loja_entrega_tabela || {}); _fdTabMostrar();
       if (parseFloat(u.loja_entrega_valor) > 0) document.getElementById('cf-fixo').value = parseFloat(u.loja_entrega_valor).toFixed(2).replace('.', ',');
       document.getElementById('cf-retirada').checked = u.loja_permite_retirada === true;
       var prop = u.loja_cardapio_entrega === 'propria'; document.getElementById('cf-quem-prop').checked = prop; document.getElementById('cf-quem-fd').checked = !prop;
@@ -3712,18 +3729,56 @@ button[id^="tab-"][style*="rgb(102, 102, 102)"],button[id^="tab-"][style*="color
   window._fdCfSalvar = async function(){
     var m = document.getElementById('cf-msg');
     m.style.color = '#c3c6da'; m.textContent = 'Salvando...';
-    var modo = document.getElementById('cf-modo-sem').checked ? 'sem_valor' : (document.getElementById('cf-modo-fixo').checked ? 'fixo' : 'plataforma');
+    var modo = document.getElementById('cf-modo-sem').checked ? 'sem_valor' : (document.getElementById('cf-modo-fixo').checked ? 'fixo' : (document.getElementById('cf-modo-km').checked ? 'km' : (document.getElementById('cf-modo-faixa').checked ? 'faixa' : 'plataforma')));
     var formas = Array.prototype.filter.call(document.querySelectorAll('.cf-forma'), function(c){ return c.checked; }).map(function(c){ return c.value; });
     var corpo = { modo: modo, permite_retirada: document.getElementById('cf-retirada').checked, entrega: document.getElementById('cf-quem-prop').checked ? 'propria' : 'flashdrop', formas: formas };
     if (modo === 'fixo') corpo.valor_fixo = document.getElementById('cf-fixo').value;
+    if (modo === 'km' || modo === 'faixa') corpo.tabela = _fdTabColetar();
     try {
       var r = await fetch(API_CF + '/loja/cardapio-entrega', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok() }, body: JSON.stringify(corpo) });
       var j = {}; try { j = await r.json(); } catch (e11) {}
       if (!r.ok) { m.style.color = '#ff9d94'; m.textContent = j.error || 'Não foi possível salvar.'; return; }
-      var txtModo = j.entrega_modo === 'sem_valor' ? 'você informa a entrega' : (j.entrega_modo === 'fixo' ? 'entrega fixa R$ ' + Number(j.entrega_fixo).toFixed(2).replace('.', ',') : 'tabela do Flash Drop');
+      var txtModo = j.entrega_modo === 'sem_valor' ? 'você informa a entrega' : (j.entrega_modo === 'fixo' ? 'entrega fixa R$ ' + Number(j.entrega_fixo).toFixed(2).replace('.', ',') : (j.entrega_modo === 'km' ? 'sua tabela por km' : (j.entrega_modo === 'faixa' ? 'sua tabela por faixa' : 'tabela do Flash Drop')));
+      if (j.entrega_tabela) _fdTabPreencher(j.entrega_tabela);
       m.style.color = '#7ee2a0'; m.textContent = 'Salvo: ' + (j.entrega === 'propria' ? 'entrega própria' : 'Flash Drop entrega') + ' · ' + txtModo + (j.permite_retirada ? ' · com retirada.' : '.');
     } catch (e12) { m.style.color = '#ff9d94'; m.textContent = 'Sem conexão. Tente de novo.'; }
   };
+  // ---------- tabela propria da loja (por km ou por faixa) — mesmo calculo do servidor (tele_loja.js) ----------
+  var _n = function(v){ var x = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(x) ? x : 0; };
+  var _br = function(v){ return v > 0 ? Number(v).toFixed(2).replace('.', ',') : ''; };
+  window._fdTabFaixa = function(ate, valor){
+    var box = document.getElementById('tf-linhas'); var d = document.createElement('div'); d.className = 'tf-linha'; d.style.cssText = 'display:flex;gap:6px;align-items:center;margin:4px 0';
+    d.innerHTML = 'Até <input class="tf-ate" inputmode="decimal" placeholder="3,9" value="' + (ate ? String(ate).replace('.', ',') : '') + '" style="width:52px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333" oninput="_fdTabSim()"> km = R$ <input class="tf-val" inputmode="decimal" placeholder="10,00" value="' + _br(valor) + '" style="width:64px;padding:6px;border-radius:6px;background:#0f0f1f;color:#fff;border:1px solid #333" oninput="_fdTabSim()"> <button type="button" title="Tirar" onclick="this.parentNode.remove();_fdTabSim()" style="border:none;background:transparent;color:#ff7b7b;cursor:pointer;font-size:16px">🗑️</button>';
+    box.appendChild(d);
+  };
+  window._fdTabPreencher = function(t){
+    var k = t.km || {};
+    document.getElementById('tk-arr').value = _br(k.arrancada); document.getElementById('tk-km').value = _br(k.preco_km); document.getElementById('tk-min').value = _br(k.minima);
+    document.getElementById('tk-lim').value = k.km_limite > 0 ? String(k.km_limite).replace('.', ',') : ''; document.getElementById('tk-acima').value = _br(k.preco_km_acima);
+    document.getElementById('tf-linhas').innerHTML = ''; (t.faixas || []).forEach(function(f){ _fdTabFaixa(f.ate, f.valor); });
+    if (!(t.faixas || []).length) { _fdTabFaixa(1.9, 0); _fdTabFaixa(3.9, 0); _fdTabFaixa(5.9, 0); }
+    document.getElementById('tf-acima').value = _br(t.acima_por_km);
+  };
+  window._fdTabColetar = function(){
+    var faixas = Array.prototype.map.call(document.querySelectorAll('#tf-linhas .tf-linha'), function(l){ return { ate: _n(l.querySelector('.tf-ate').value), valor: _n(l.querySelector('.tf-val').value) }; }).filter(function(f){ return f.ate > 0 && f.valor > 0; }).sort(function(a, b){ return a.ate - b.ate; });
+    return { km: { arrancada: _n(document.getElementById('tk-arr').value), preco_km: _n(document.getElementById('tk-km').value), minima: _n(document.getElementById('tk-min').value), km_limite: _n(document.getElementById('tk-lim').value), preco_km_acima: _n(document.getElementById('tk-acima').value) }, faixas: faixas, acima_por_km: _n(document.getElementById('tf-acima').value) };
+  };
+  window._fdTabCalc = function(modo, t, km){
+    if (modo === 'km') { var k = t.km; if (!(k.preco_km > 0)) return null; var p = (k.km_limite > 0 && k.preco_km_acima > 0 && km > k.km_limite) ? k.preco_km_acima : k.preco_km; return Math.ceil(Math.max(k.minima || 0, (k.arrancada || 0) + km * p)); }
+    if (modo === 'faixa') { if (!t.faixas.length) return null; var r = Math.round(km * 10) / 10; for (var i = 0; i < t.faixas.length; i++) if (r <= t.faixas[i].ate) return t.faixas[i].valor; return t.acima_por_km > 0 ? Math.ceil(km * t.acima_por_km) : t.faixas[t.faixas.length - 1].valor; }
+    return null;
+  };
+  window._fdTabSim = function(){
+    var modo = document.getElementById('cf-modo-km').checked ? 'km' : (document.getElementById('cf-modo-faixa').checked ? 'faixa' : ''); var o = document.getElementById('ts-val'); if (!modo || !o) return;
+    var km = _n(document.getElementById('ts-km').value); var v = km > 0 ? _fdTabCalc(modo, _fdTabColetar(), km) : null;
+    o.textContent = v === null ? '—' : 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  };
+  window._fdTabMostrar = function(){
+    var km = document.getElementById('cf-modo-km').checked, fx = document.getElementById('cf-modo-faixa').checked;
+    document.getElementById('cf-tab-km').style.display = km ? 'block' : 'none'; document.getElementById('cf-tab-faixa').style.display = fx ? 'block' : 'none';
+    document.getElementById('cf-tab-sim').style.display = (km || fx) ? 'block' : 'none'; _fdTabSim();
+  };
+  ['tk-arr', 'tk-km', 'tk-min', 'tk-lim', 'tk-acima', 'tf-acima'].forEach(function(id){ var e = document.getElementById(id); if (e) e.addEventListener('input', function(){ _fdTabSim(); }); });
   // "Sem valor de entrega": a loja digita o valor deste pedido depois de ver o endereco (janela propria: a lista recarrega sozinha)
   window._fdCfFrete = function(id){
     var o = (_myOrders || []).find(function(x){ return x.id === id; }) || {};
