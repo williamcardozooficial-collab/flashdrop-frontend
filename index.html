@@ -67,6 +67,24 @@
     .desconto-btn{padding:8px 14px;border-radius:8px;border:2px solid #555;background:#222;color:#aaa;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;margin-right:6px;margin-bottom:4px}
     .desconto-btn.selected{border-color:#ffcc00;background:#2a2a00;color:#ffcc00}
 .cal-box{flex:0 1 160px;max-width:160px;min-width:140px;background:#111;border:1px solid #333;border-radius:8px;padding:6px}.cal-box-label{font-size:10px;color:#ffcc00;font-weight:700;margin-bottom:4px;text-align:center}.cal-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}.cal-nav{background:#333;border:none;color:#ffcc00;width:18px;height:18px;border-radius:4px;cursor:pointer;font-size:9px;padding:0;line-height:1}.cal-year{font-size:11px;font-weight:700;color:#fff}.cal-month{font-size:10px;color:#ccc;text-transform:capitalize}.cal-weekdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:8px;color:#888;margin:4px 0 1px}.cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:1px}.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:9px;border-radius:4px;cursor:pointer;color:#fff;background:transparent}.cal-day:hover{background:#333}.cal-day.cal-empty{cursor:default}.cal-day.cal-empty:hover{background:transparent}.cal-day.cal-selected{background:#ffcc00;color:#000;font-weight:700}#print-area{display:none;}@media print{*{margin:0;padding:0;box-sizing:border-box;color:#000 !important;background:#fff !important;}body *{visibility:hidden !important;}#print-area,#print-area *{visibility:visible !important;}body>*:not(#print-area){display:none !important;}#print-area{display:block !important;position:static !important;width:100%;}@page{margin:0;size:80mm auto;}}</style>
+<script>
+/* Carimbo de origem do pedido (de onde veio a venda). Funciona com pedidos antigos tambem:
+   robo do sistema = codigo WA- + plataforma telegram; robo da loja = codigo WA-; cardapio = plataforma cardapio; resto = criado pela loja. */
+window.fdOrigem = function(o){
+  o = o || {}; var cod = String(o.cod_pedido || '');
+  if (/^WA-/.test(cod) && o.plataforma === 'telegram') return { k: 'robo_fd', i: '🛵', t: 'Robô Flash Drop', c: '#8e44ad' };
+  if (/^WA-/.test(cod)) return { k: 'robo_loja', i: '🤖', t: 'Robô da loja', c: '#16a085' };
+  if (o.plataforma === 'cardapio') return { k: 'cardapio', i: '📱', t: 'Cardápio', c: '#e67e22' };
+  return { k: 'loja', i: '🏪', t: 'Criado pela loja', c: '#2980b9' };
+};
+window.fdCarimbo = function(o){ var x = window.fdOrigem(o); return '<span title="Origem do pedido" style="display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;border:2px dashed ' + x.c + ';color:' + x.c + ';background:rgba(255,255,255,.92);font-size:11px;font-weight:800;white-space:nowrap;vertical-align:middle;transform:rotate(-2deg)">' + x.i + ' ' + x.t + '</span>'; };
+window.fdContagemOrigem = function(orders, comFD){
+  var n = { loja: 0, cardapio: 0, robo_loja: 0, robo_fd: 0 };
+  (orders || []).forEach(function(o){ if (o && o.status !== 'cancelado' && !/^cancelado/.test(o.status || '')) n[window.fdOrigem(o).k]++; });
+  var p = ['🏪 Loja <b>' + n.loja + '</b>', '📱 Cardápio <b>' + n.cardapio + '</b>', '🤖 Robô da loja <b>' + n.robo_loja + '</b>']; if (comFD) p.push('🛵 Robô Flash Drop <b>' + n.robo_fd + '</b>');
+  return '<div class="fd-origem-cont" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#1b1f2e;border:1px solid #3a4160;color:#ddd;font-size:13px;line-height:1.7">📊 <b>De onde vieram os pedidos</b> (sem cancelados): ' + p.join(' · ') + '</div>';
+};
+</script>
 </head>
 <body>
 
@@ -869,7 +887,7 @@ function esc(v) {
           return '<button class="filter-btn' + active + '" onclick="filterOrders(\'' + f + '\')">' + lbl + '</button>';
         }).join('') +
         '</div>';
-      document.getElementById('pedidos').innerHTML = filterBar + '<div id="orders-list"></div>';
+      document.getElementById('pedidos').innerHTML = filterBar + fdContagemOrigem(orders, true) + '<div id="orders-list"></div>';
       var filtered = currentOrderFilter === 'todos' ? orders : orders.filter(function(o){ return o.status === currentOrderFilter; });
       renderOrderCards(filtered);
     }
@@ -937,7 +955,7 @@ function esc(v) {
           : '';
         return '<div class="card">' +
           '<div class="card-header">' +
-            '<strong>#' + o.id + ' - ' + (esc(o.loja_name) || esc(o.loja_user)) + '</strong>' +
+            '<strong>#' + o.id + ' - ' + (esc(o.loja_name) || esc(o.loja_user)) + '</strong>' + fdCarimbo(o) +
             '<span class="badge badge-' + status + '">' + label + '</span>' +
           '</div>' +
           '<div style="background:#1a2a1a;border:1px solid #4caf50;border-radius:6px;padding:6px 10px;margin:6px 0;text-align:center">' +
