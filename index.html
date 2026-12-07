@@ -910,7 +910,7 @@ function esc(v) {
         var u = {}; try { u = JSON.parse(localStorage.getItem('flashdrop_user') || '{}'); } catch (e) {}
         fetch('https://flashdrop-backend-production.up.railway.app/admin/limpeza-pedidos', { headers: { 'Authorization': 'Bearer ' + (u.token || '') }, cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
           if (!j || !j.anos) return; var q = j.ultima_em ? (' · última limpeza: ' + new Date(j.ultima_em).toLocaleDateString('pt-BR') + ', ' + j.ultima_qtd + ' apagado(s)') : '';
-          box.textContent = '🗑️ Pedidos com mais de ' + j.anos + ' anos são apagados automaticamente (o extrato e o financeiro ficam)' + q + '.';
+          box.textContent = '🗑️ Apagados automaticamente: pedidos com mais de ' + j.anos + ' anos e cancelados há mais de ' + (j.dias_cancelado || 7) + ' dias (o extrato e o financeiro ficam)' + q + '.';
         }).catch(function(){});
       })();
       var filtered = currentOrderFilter === 'todos' ? orders : orders.filter(function(o){ return o.status === currentOrderFilter; });
