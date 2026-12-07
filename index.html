@@ -889,6 +889,14 @@ function esc(v) {
         }).join('') +
         '</div>';
       document.getElementById('pedidos').innerHTML = filterBar + fdContagemOrigem(orders, true) + '<div id="orders-list"></div>';
+      (function(){ var box = document.createElement('div'); box.id = 'fd-limpeza-info'; box.style.cssText = 'font-size:12px;color:#888;margin:-2px 0 8px 4px';
+        var ol = document.getElementById('orders-list'); if (ol) ol.parentNode.insertBefore(box, ol);
+        var u = {}; try { u = JSON.parse(localStorage.getItem('flashdrop_user') || '{}'); } catch (e) {}
+        fetch('https://flashdrop-backend-production.up.railway.app/admin/limpeza-pedidos', { headers: { 'Authorization': 'Bearer ' + (u.token || '') }, cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+          if (!j || !j.anos) return; var q = j.ultima_em ? (' · última limpeza: ' + new Date(j.ultima_em).toLocaleDateString('pt-BR') + ', ' + j.ultima_qtd + ' apagado(s)') : '';
+          box.textContent = '🗑️ Pedidos com mais de ' + j.anos + ' anos são apagados automaticamente (o extrato e o financeiro ficam)' + q + '.';
+        }).catch(function(){});
+      })();
       var filtered = currentOrderFilter === 'todos' ? orders : orders.filter(function(o){ return o.status === currentOrderFilter; });
       renderOrderCards(filtered);
     }
