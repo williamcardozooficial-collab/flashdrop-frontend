@@ -106,12 +106,28 @@ window.fdOrigem = function(o){
   if (/^cardapio/.test(o.plataforma || '') || o.so_cardapio) return { k: 'cardapio', i: '📱', t: 'Cardápio', c: '#f39c12' };
   return { k: 'loja', i: '🏪', t: 'Criado pela loja', c: '#1e6fd9' };
 };
-window.fdCarimbo = function(o){ var x = window.fdOrigem(o); return '<span title="Origem do pedido" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.85);color:#fff;background:' + x.c + ';box-shadow:0 1px 4px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.3);font-size:11px;font-weight:800;white-space:nowrap;vertical-align:middle;transform:rotate(-2deg)">' + x.i + ' ' + x.t + '</span>'; };
+window.fdCarimbo = function(o){ var x = window.fdOrigem(o); return '<span title="Origem do pedido" data-origem="' + x.k + '" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.85);color:#fff;background:' + x.c + ';box-shadow:0 1px 4px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.3);font-size:11px;font-weight:800;white-space:nowrap;vertical-align:middle;transform:rotate(-2deg)">' + x.i + ' ' + x.t + '</span>'; };
+/* Clicar na legenda: mostra so os pedidos daquela origem (clicar de novo, ou em Todos, volta) */
+window.fdAplicarFiltroOrigem = function(){ /* so esconde/mostra os cards (o observador chama isso) */
+  var sel = window._fdFiltroOrigem || '';
+  document.querySelectorAll('span[data-origem]').forEach(function(st){
+    var card = st.closest('.order-card, .fd-cf-card, #orders-list > .card'); if (card) card.style.display = (!sel || st.getAttribute('data-origem') === sel) ? '' : 'none';
+  });
+};
+window.fdFiltroOrigem = function(k){
+  window._fdFiltroOrigem = (window._fdFiltroOrigem === k) ? '' : k;
+  var o = window._fdUltOrigem; if (o) document.querySelectorAll('.fd-origem-cont').forEach(function(c){ c.outerHTML = fdContagemOrigem(o.orders, o.comFD); });
+  fdAplicarFiltroOrigem();
+};
+(function(){ var pend = false; new MutationObserver(function(){ if (pend || !window._fdFiltroOrigem) return; pend = true; setTimeout(function(){ pend = false; fdAplicarFiltroOrigem(); }, 50); }).observe(document.documentElement, { childList: true, subtree: true }); })();
 window.fdContagemOrigem = function(orders, comFD){
+  window._fdUltOrigem = { orders: orders, comFD: comFD };
   var n = { loja: 0, cardapio: 0, robo_loja: 0, robo_fd: 0 };
   (orders || []).forEach(function(o){ if (o && o.status !== 'cancelado' && !/^cancelado/.test(o.status || '')) n[window.fdOrigem(o).k]++; });
-  var pill = function(cor, txt, v){ return '<span style="display:inline-block;margin:2px 3px;padding:2px 9px;border-radius:10px;background:' + cor + ';color:#fff;font-weight:700">' + txt + ' ' + v + '</span>'; };
-  var p = [pill('#1e6fd9', '🏪 Loja', n.loja), pill('#f39c12', '📱 Cardápio', n.cardapio), pill('#1faa59', '🤖 Robô da loja', n.robo_loja)]; if (comFD) p.push(pill('#8e2de2', '🛵 Robô Flash Drop', n.robo_fd));
+  var sel = window._fdFiltroOrigem || '';
+  var pill = function(k, cor, txt, v){ var on = sel === k, off = sel && !on; return '<span role="button" onclick="fdFiltroOrigem(\'' + k + '\')" title="Mostrar só esses pedidos" style="cursor:pointer;display:inline-block;margin:2px 3px;padding:2px 9px;border-radius:10px;background:' + cor + ';color:#fff;font-weight:700;' + (on ? 'outline:3px solid #fff;box-shadow:0 0 8px ' + cor + ';' : '') + (off ? 'opacity:.45;' : '') + '">' + txt + ' ' + v + (on ? ' ✓' : '') + '</span>'; };
+  var p = [pill('loja', '#1e6fd9', '🏪 Loja', n.loja), pill('cardapio', '#f39c12', '📱 Cardápio', n.cardapio), pill('robo_loja', '#1faa59', '🤖 Robô da loja', n.robo_loja)]; if (comFD) p.push(pill('robo_fd', '#8e2de2', '🛵 Robô Flash Drop', n.robo_fd));
+  p.push('<span role="button" onclick="fdFiltroOrigem(\'\')" style="cursor:pointer;display:inline-block;margin:2px 3px;padding:2px 9px;border-radius:10px;border:1px solid #888;color:' + (sel ? '#fff' : '#888') + ';font-weight:700;' + (sel ? 'background:#444;' : '') + '">' + (sel ? '↩️ Todos' : 'Todos') + '</span>');
   return '<div class="fd-origem-cont" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#1b1f2e;border:1px solid #3a4160;color:#ddd;font-size:13px;line-height:1.7">📊 <b>De onde vieram os pedidos</b> (sem cancelados): ' + p.join(' ') + '</div>';
 };
 </script>
