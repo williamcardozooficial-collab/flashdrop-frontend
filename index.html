@@ -524,6 +524,16 @@ window.fdContagemOrigem = function(orders, comFD){
         <div style="font-size:11px;color:#888;margin-top:6px">Fora desse horário o robô fica quieto. 23:59 = até meia-noite.</div>
       </div>
     </div>
+    <div class="card" style="border:2px solid #ffd166">
+      <h3 style="margin:0 0 6px;color:#ffd166">🔐 Administradores no WhatsApp</h3>
+      <div style="font-size:12px;color:#aaa;margin-bottom:10px;line-height:1.5">Esses números recebem no WhatsApp os <b>saques</b> (com o Pix copia e cola já com o valor) e os <b>cadastros novos</b>, e podem aprovar ou recusar por lá. No menu do robô aparece a opção <b>🔐 Modo administrador</b> (ou mande <b>adm</b>). Quando um resolve algo, os outros recebem o aviso. Funciona mesmo com o robô atendente desligado.</div>
+      <div id="adm-wpp-lista"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button onclick="admWppMais()" style="background:#2a2a2a;border:1px solid #ffd166;color:#ffd166;font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer">➕ Adicionar administrador</button>
+        <button onclick="admWppSalvar(this)" style="background:#ffd166;border:none;color:#000;font-weight:800;padding:9px 16px;border-radius:10px;cursor:pointer">💾 Salvar</button>
+      </div>
+      <div id="adm-wpp-msg" style="font-size:12px;margin-top:8px;min-height:15px"></div>
+    </div>
     <div class="card">
       <h3 style="margin:0 0 6px;color:#25D366">👥 Grupos dos avisos</h3>
       <div style="font-size:12px;color:#aaa;margin-bottom:10px">Escolha os grupos que recebem os pedidos (o robô precisa estar conectado e dentro do grupo).</div>
@@ -3112,7 +3122,30 @@ document.addEventListener('DOMContentLoaded',function(){var orig=window.showTab;
     catch (e) { alert(e.message); }
     finally { if (btn) { btn.disabled = false; btn.textContent = '🔁 Reenviar'; } falhas(); if (pedidoId) { var b = document.getElementById('avs-' + pedidoId); if (b) { b.removeAttribute('data-aberto'); window.admAvisos(pedidoId); } } }
   };
-  window.wppCarregar = function(){ msg(''); roboEstado(); limpEstado(); falhas(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
+  // ----- Administradores no WhatsApp (nome + celular) -----
+  var admLista = [], admMax = 10;
+  function admEsc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function admMsg(t, cor){ var el = document.getElementById('adm-wpp-msg'); if (el) { el.textContent = t || ''; el.style.color = cor || '#aaa'; } }
+  function admLer(){ var rows = document.querySelectorAll('#adm-wpp-lista .adm-linha'); admLista = []; rows.forEach(function(r){ admLista.push({ nome: r.querySelector('.adm-nome').value.trim(), telefone: r.querySelector('.adm-tel').value.trim() }); }); }
+  function admDesenhar(){
+    var el = document.getElementById('adm-wpp-lista'); if (!el) return;
+    if (!admLista.length) { el.innerHTML = '<div style="font-size:13px;color:#888">Nenhum administrador. Toque em ➕ Adicionar administrador.</div>'; return; }
+    el.innerHTML = admLista.map(function(a, i){ return '<div class="adm-linha" style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">' +
+      '<input class="adm-nome" placeholder="Nome (ex: William)" value="' + admEsc(a.nome) + '" style="flex:1;min-width:120px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff">' +
+      '<input class="adm-tel" placeholder="Celular com DDD" inputmode="tel" value="' + admEsc(a.telefone) + '" style="flex:1;min-width:140px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff">' +
+      '<button onclick="admWppTirar(' + i + ')" title="Tirar" style="background:#c0392b;border:none;color:#fff;font-weight:800;padding:8px 12px;border-radius:8px;cursor:pointer">🗑️</button></div>'; }).join('');
+  }
+  async function admCarregar(){ try { var r = await req('GET', '/admin/wpp-admins'); admLista = r.admins || []; admMax = r.max || 10; admDesenhar(); } catch (e) { admMsg(e.message, '#ff6b6b'); } }
+  window.admWppMais = function(){ admLer(); if (admLista.length >= admMax) { admMsg('No máximo ' + admMax + ' administradores.', '#ff6b6b'); return; } admLista.push({ nome: '', telefone: '' }); admDesenhar(); var n = document.querySelectorAll('#adm-wpp-lista .adm-nome'); if (n.length) n[n.length - 1].focus(); };
+  window.admWppTirar = function(i){ admLer(); admLista.splice(i, 1); admDesenhar(); admMsg('Toque em 💾 Salvar pra confirmar.', '#ffd166'); };
+  window.admWppSalvar = async function(btn){
+    admLer(); var lista = admLista.filter(function(a){ return a.nome || a.telefone; });
+    btn.disabled = true;
+    try { var r = await req('POST', '/admin/wpp-admins', { admins: lista }); admLista = r.admins || []; admDesenhar(); admMsg('✅ Administradores salvos (' + admLista.length + ').', '#25D366'); }
+    catch (e) { admMsg(e.message, '#ff6b6b'); }
+    btn.disabled = false;
+  };
+  window.wppCarregar = function(){ msg(''); roboEstado(); admCarregar(); limpEstado(); falhas(); atualizar(); if (!timer) timer = setInterval(atualizar, 4000); };
   window.wppAcao = async function(acao, btn){
     if (acao === 'desconectar' && !confirm('Desconectar o WhatsApp do sistema?\n\nOs avisos param até você ler o QR de novo.')) return;
     if (btn) btn.disabled = true;
