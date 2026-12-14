@@ -270,7 +270,7 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
 </div>
 
 <div id="robo-convite" style="display:none;margin:22px 0 0;border:2px solid #ffeb3b;border-radius:12px;padding:14px;text-align:center;background:#2a1f00">
-  <div style="font-size:16px;font-weight:900;color:#ffeb3b">🔒 Cupons e Cashback são do Atendente no WhatsApp</div>
+  <div style="font-size:16px;font-weight:900;color:#ffeb3b">🔒 Cupons, Cashback e Compre e Ganhe são do Atendente no WhatsApp</div>
   <div style="font-size:12px;color:#ddd;margin:8px 0;line-height:1.5">Ligue o robô atendente e libere: <b>cupons de desconto</b> (em % ou R$) e <b>cashback</b> pros clientes voltarem a comprar. Com o robô desligado, os cupons e o cashback param de valer.</div>
   <button onclick="irParaRobo()" style="background:#ffeb3b;color:#000;border:none;border-radius:20px;padding:8px 18px;font-weight:900;font-size:13px;cursor:pointer">🤖 LIGAR O ROBÔ</button>
 </div>
@@ -305,6 +305,39 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   </div>
 </div>
 <div id="cupons-lista"></div>
+<!-- CAMPANHA "COMPRE E GANHE": o robô manda o prêmio (cupom pessoal ou cashback) pra quem comprou na janela. Só com o robô. -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px">
+  <div style="font-size:15px;font-weight:700;color:#e056fd">🎁 Compre e ganhe</div>
+  <button id="btn-nova-camp" onclick="abrirCamp(null)" style="background:#e056fd;color:#000;border:none;border-radius:20px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer">+ Nova campanha</button>
+</div>
+<div style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.5">Ex: <b>“Compre hoje das 18h às 22h e ganhe 10% no próximo pedido”</b>. Quando o pedido feito nesse horário é <b>entregue</b>, o <b>robô</b> manda o prêmio no WhatsApp do cliente: um <b>cupom só dele</b> (vale uma vez) ou <b>cashback</b>. Validade de até 10 dias. Vale pra pedido do cardápio e do robô (pedido lançado na mão não ganha).</div>
+<div id="painel-camp" style="display:none;background:#1a1a2e;border:1px solid #5c1a5c;border-radius:12px;padding:16px;margin-bottom:12px">
+  <h3 id="camp-titulo" style="color:#e056fd;margin:0 0 12px;font-size:15px">🎁 NOVA CAMPANHA</h3>
+  <input type="hidden" id="camp-id" value="">
+  <div style="font-size:12px;color:#ddd;margin-bottom:4px">Nome (só pra você)</div><input id="camp-nome" maxlength="80" placeholder="Ex: Happy hour de sábado" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px">
+  <div style="font-size:12px;color:#ddd;margin-bottom:4px">Dias da semana <span style="color:#666">(nenhum marcado = todos)</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px"><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="0">Dom</label><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="1">Seg</label><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="2">Ter</label><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="3">Qua</label><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="4">Qui</label><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="5">Sex</label><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#ddd;cursor:pointer"><input type="checkbox" class="camp-dia" value="6">Sáb</label></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Das (hora)</div><input id="camp-hi" type="time" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Até (hora)</div><input id="camp-hf" type="time" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">A partir de <span style="color:#666">(opcional)</span></div><input id="camp-di" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Até o dia <span style="color:#666">(opcional)</span></div><input id="camp-df" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+  </div>
+  <div style="font-size:12px;color:#ddd;margin-bottom:4px">Prêmio</div>
+  <select id="camp-premio" onchange="campMudou()" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"><option value="cupom">Cupom pro próximo pedido</option><option value="cashback">Cashback</option></select>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Tipo</div><select id="camp-tipo" onchange="campMudou()" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"><option value="percentual">Porcentagem (%)</option><option value="valor">Valor fixo (R$)</option></select></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Valor</div><input id="camp-valor" type="number" min="0" step="0.01" placeholder="Ex: 10" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+    <div id="camp-max-box"><div style="font-size:12px;color:#ddd;margin-bottom:4px">Máximo (R$) <span style="color:#666">(opcional)</span></div><input id="camp-max" type="number" min="0" step="0.01" placeholder="Sem máximo" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+    <div id="camp-min-box"><div style="font-size:12px;color:#ddd;margin-bottom:4px">Pedido mínimo (R$) <span style="color:#666">(opcional)</span></div><input id="camp-min" type="number" min="0" step="0.01" placeholder="Ex: 40" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Vale por (dias, até 10)</div><input id="camp-val" type="number" min="1" max="10" step="1" value="7" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333;margin-bottom:8px"></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:6px">
+    <button onclick="salvarCamp(this)" style="flex:1;padding:12px;background:#e056fd;color:#000;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">✅ Salvar campanha</button>
+    <button onclick="document.getElementById('painel-camp').style.display='none'" style="padding:12px 16px;background:#333;color:#fff;border:none;border-radius:8px;cursor:pointer">Cancelar</button>
+  </div>
+</div>
+<div id="camp-lista"></div>
 <!-- CASHBACK: % dos produtos volta pro cliente quando o pedido e entregue; usa no proximo pedido (so nos produtos, nunca na tele) -->
 <div style="font-size:15px;font-weight:700;color:#27ae60;margin:22px 0 10px">💰 Cashback</div>
 <div style="background:#0d2a1a;border:1px solid #1f6b3a;border-radius:12px;padding:12px">
@@ -1107,7 +1140,7 @@ function showLojaTab(tab){
     btn.style.marginBottom=active?'-2px':'0';
     btn.style.fontWeight=active?'700':'600';
   });
-  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);setTimeout(cbCarregar,140);}if(tab==='clientes'){setTimeout(carregarCarrinhosAband,60);loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();setTimeout(lucroDatas,40);}if(tab==='indicacao'){loadLojaIndicacao();}
+  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);setTimeout(cbCarregar,140);setTimeout(carregarCamps,170);}if(tab==='clientes'){setTimeout(carregarCarrinhosAband,60);loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();setTimeout(lucroDatas,40);}if(tab==='indicacao'){loadLojaIndicacao();}
   
   
   if(tab==='solicitacoes'){renderSolicitacoes();(_myOrders||[]).filter(function(o){return o.plataforma==='cardapio'&&o.status!=='cancelado';}).forEach(function(o){_alertIdsVistos.add(o.id);});_salvarVistos();if(_alertAtivo)fecharAlertaNovoPedido(false);}
@@ -4961,11 +4994,65 @@ async function tirarCarrinho(id){
 // ===== CUPOM/CASHBACK SÓ COM O ROBÔ ATENDENTE (incentivo pra loja ligar o robô) =====
 function roboTrava(travado){
   var cv=document.getElementById('robo-convite');if(cv)cv.style.display=travado?'block':'none';
-  ['btn-novo-cupom','btn-cb-salvar','cb-ativo'].forEach(function(id){var e=document.getElementById(id);if(e){e.disabled=!!travado;e.style.opacity=travado?.45:1;}});
+  ['btn-novo-cupom','btn-cb-salvar','cb-ativo','btn-nova-camp'].forEach(function(id){var e=document.getElementById(id);if(e){e.disabled=!!travado;e.style.opacity=travado?.45:1;}});
 }
 function irParaRobo(){try{showLojaTab('cardapio');}catch(e){}setTimeout(function(){var b=document.getElementById('atend-box');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});},400);}
 function cupomTipoMudou(){var b=document.getElementById('cupom-max-box');if(b)b.style.display=document.getElementById('cupom-tipo').value==='percentual'?'block':'none';}
 function cbTipoMudou(){var v=document.getElementById('cb-tipo').value==='valor';document.getElementById('cb-valor-box').style.display=v?'block':'none';document.getElementById('cb-pct-box').style.display=v?'none':'block';document.getElementById('cb-max-box').style.display=v?'none':'block';}
+
+// ===== CAMPANHA COMPRE E GANHE =====
+var _camps=[];var DSEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function campMudou(){var cb=document.getElementById('camp-premio').value==='cashback',pc=document.getElementById('camp-tipo').value==='percentual';
+  document.getElementById('camp-max-box').style.display=pc?'block':'none';document.getElementById('camp-min-box').style.display=cb?'none':'block';}
+function _campQuando(c){var d=String(c.dias||'').split(',').filter(function(x){return x!=='';}).map(function(x){return DSEM[+x];});
+  var t=(d.length?d.join(', '):'Todo dia')+(c.hora_ini?' das '+c.hora_ini+' às '+c.hora_fim:'');
+  var f=function(x){return String(x).slice(0,10).split('-').reverse().join('/');};
+  if(c.data_ini||c.data_fim)t+=' · '+(c.data_ini?'de '+f(c.data_ini):'')+(c.data_fim?' até '+f(c.data_fim):'');return t;}
+function _campPremio(c){var v=c.tipo==='percentual'?parseFloat(c.valor)+'%'+(parseFloat(c.desconto_maximo)>0?' (máx. '+_rs(c.desconto_maximo)+')':''):_rs(c.valor);
+  return (c.premio==='cashback'?v+' de cashback':'cupom de '+v)+' · vale '+c.validade_dias+' dia(s)'+(c.premio==='cupom'&&parseFloat(c.pedido_minimo)>0?' · mínimo '+_rs(c.pedido_minimo):'');}
+async function carregarCamps(){
+  var el=document.getElementById('camp-lista');if(!el)return;var j={};
+  try{var r=await fetch(API+'/loja-campanhas',{headers:{'Authorization':'Bearer '+_tokLoja()}});j=await r.json();}catch(e){}
+  _camps=Array.isArray(j.campanhas)?j.campanhas:[];if(j.robo_ligado===false)roboTrava(true);
+  if(!_camps.length){el.innerHTML='<div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:14px;text-align:center;color:#888;font-size:13px">Nenhuma campanha ainda.</div>';return;}
+  el.innerHTML=_camps.map(function(c){return '<div style="background:#1a1a2e;border:1px solid '+(c.ativo?'#5c1a5c':'#333')+';border-radius:12px;padding:12px;margin-bottom:8px;opacity:'+(c.ativo?1:.55)+'">'+
+    '<div style="display:flex;justify-content:space-between;gap:8px"><div><div style="font-size:14px;font-weight:800;color:#e056fd">'+_escC(c.nome||'Compre e ganhe')+'</div>'+
+    '<div style="font-size:12px;color:#fff;margin-top:3px">🗓️ '+_campQuando(c)+'</div><div style="font-size:12px;color:#ddd;margin-top:2px">🎁 '+_campPremio(c)+'</div>'+
+    '<div style="font-size:11px;color:#888;margin-top:3px">'+c.premios+' prêmio(s) enviado(s)'+(c.premio==='cupom'?' · '+c.cupons_usados+' cupom(ns) usado(s)':'')+'</div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:6px"><button onclick="ligarCamp('+c.id+','+(!c.ativo)+')" style="background:'+(c.ativo?'#333':'#27ae60')+';color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">'+(c.ativo?'Desativar':'Ativar')+'</button>'+
+    '<button onclick="abrirCamp('+c.id+')" style="background:#2a2a4a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">Editar</button>'+
+    '<button onclick="apagarCamp('+c.id+')" style="background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">Excluir</button></div></div></div>';}).join('');
+}
+function abrirCamp(id){
+  var c=_camps.find(function(x){return x.id===id;})||{};var g=function(i){return document.getElementById(i);};
+  g('camp-id').value=c.id||'';g('camp-titulo').textContent=c.id?'✏️ EDITAR CAMPANHA':'🎁 NOVA CAMPANHA';g('camp-nome').value=c.nome||'';
+  var ds=String(c.dias||'').split(',');Array.prototype.forEach.call(document.querySelectorAll('.camp-dia'),function(k){k.checked=ds.indexOf(k.value)!==-1;});
+  g('camp-hi').value=c.hora_ini||'';g('camp-hf').value=c.hora_fim||'';g('camp-di').value=c.data_ini?String(c.data_ini).slice(0,10):'';g('camp-df').value=c.data_fim?String(c.data_fim).slice(0,10):'';
+  g('camp-premio').value=c.premio||'cupom';g('camp-tipo').value=c.tipo||'percentual';g('camp-valor').value=c.valor!=null?parseFloat(c.valor):'';
+  g('camp-max').value=parseFloat(c.desconto_maximo)>0?parseFloat(c.desconto_maximo):'';g('camp-min').value=parseFloat(c.pedido_minimo)>0?parseFloat(c.pedido_minimo):'';g('camp-val').value=c.validade_dias||7;
+  campMudou();var p=g('painel-camp');p.style.display='block';p.scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function salvarCamp(btn){
+  var g=function(i){return document.getElementById(i).value;};var id=g('camp-id');var c=id?_camps.find(function(x){return String(x.id)===String(id);}):null;
+  var body={nome:g('camp-nome'),dias:Array.prototype.filter.call(document.querySelectorAll('.camp-dia'),function(k){return k.checked;}).map(function(k){return +k.value;}),
+    hora_ini:g('camp-hi'),hora_fim:g('camp-hf'),data_ini:g('camp-di'),data_fim:g('camp-df'),premio:g('camp-premio'),tipo:g('camp-tipo'),valor:g('camp-valor'),
+    desconto_maximo:g('camp-max'),pedido_minimo:g('camp-min'),validade_dias:g('camp-val'),ativo:c?c.ativo:true};
+  btn.disabled=true;
+  try{var r=await fetch(API+'/loja-campanhas'+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});var j=await r.json();
+    if(!r.ok){fdAlert(j.error||'Erro ao salvar.');if(j.robo_off)roboTrava(true);btn.disabled=false;return;}
+    document.getElementById('painel-camp').style.display='none';carregarCamps();
+  }catch(e){fdAlert('Erro ao salvar.');}
+  btn.disabled=false;
+}
+async function ligarCamp(id,ativo){
+  try{var r=await fetch(API+'/loja-campanhas/'+id,{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify({ativo:ativo})});if(!r.ok){var j=await r.json();fdAlert(j.error||'Erro.');if(j.robo_off)roboTrava(true);}}catch(e){}
+  carregarCamps();
+}
+async function apagarCamp(id){
+  var ok=window.fdConfirm?await fdConfirm('Excluir essa campanha? Os cupons que o robô já mandou continuam valendo.'):confirm('Excluir a campanha?');if(!ok)return;
+  try{await fetch(API+'/loja-campanhas/'+id,{method:'DELETE',headers:{'Authorization':'Bearer '+_tokLoja()}});}catch(e){}
+  carregarCamps();
+}
 // ===== CASHBACK =====
 function _rs(v){return 'R$ '+(parseFloat(v)||0).toFixed(2).replace('.',',');}
 async function cbCarregar(){
