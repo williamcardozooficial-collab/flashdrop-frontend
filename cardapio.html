@@ -689,6 +689,7 @@ valor_produtos:totalItens,
 valor_taxa_entrega:taxaFinal,
 desconto_promocao:descontoFrete,
 nome_promocao:_descontoRes&&_descontoRes.promo?_descontoRes.promo.nome:null,
+cupom_codigo:(_descontoRes&&_descontoRes.promo&&_descontoRes.promo.cupom)||undefined,
 distancia:Math.round(distanciaCalculada*10)/10,
 tipo_pagamento:'pix',
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
@@ -734,6 +735,7 @@ valor_produtos:totalItens,
 valor_taxa_entrega:taxaFinal,
 desconto_promocao:descontoFrete,
 nome_promocao:_descontoRes&&_descontoRes.promo?_descontoRes.promo.nome:null,
+cupom_codigo:(_descontoRes&&_descontoRes.promo&&_descontoRes.promo.cupom)||undefined,
 distancia:Math.round(distanciaCalculada*10)/10,
 tipo_pagamento:pag,
 valor_total:taxaFinal,valor_motoboy:0,comissao:0,
@@ -1366,14 +1368,41 @@ document.getElementById('ch-cidade').focus();
 <script>
 async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorFrete) {
   try {
+    var cel = (document.getElementById('ch-cel') || {}).value || '';
     var resp = await fetch(API + '/loja-promocoes/calcular-desconto', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({loja_id: lojaId, subtotal: subtotal, forma_pagamento: formaPagamento, valor_frete: valorFrete})
+      body: JSON.stringify({loja_id: lojaId, subtotal: subtotal, forma_pagamento: formaPagamento, valor_frete: valorFrete, cupom: window._cupomCodigo || null, telefone: cel})
     });
     if (!resp.ok) return {desconto: 0, promo: null};
-    return await resp.json();
+    var j = await resp.json();
+    if (window._cupomCodigo) mostrarCupom(j.cupom);
+    return j;
   } catch(e) { return {desconto: 0, promo: null}; }
+}
+/* Cupom da loja: desconto só nos produtos (a tele é sempre cheia); não acumula com a promoção, fica o maior */
+function mostrarCupom(c) {
+  var el = document.getElementById('cupom-msg'); if (!el) return;
+  if (!c) { el.innerHTML = ''; return; }
+  if (c.ok && c.usado !== false) { el.style.color = '#27ae60'; el.textContent = '✅ Cupom ' + c.codigo + ' aplicado: -R$ ' + (parseFloat(c.desconto) || 0).toFixed(2) + ' nos produtos'; }
+  else { el.style.color = '#f5a623'; el.textContent = '⚠️ ' + (c.motivo || 'Cupom inválido.'); }
+}
+async function aplicarCupom() {
+  var cod = ((document.getElementById('ch-cupom') || {}).value || '').trim().toUpperCase();
+  var el = document.getElementById('cupom-msg');
+  window._cupomCodigo = cod || null;
+  if (!cod) { if (el) el.textContent = ''; } else if (el) { el.style.color = '#aaa'; el.textContent = 'Conferindo...'; }
+  var lid = (typeof lojaGlobal !== 'undefined' && lojaGlobal) ? lojaGlobal.id : null;
+  if (cod && lid) {
+    try {
+      var r = await fetch(API + '/cupons/validar', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({loja_id: lid, codigo: cod, subtotal: totalCarrinhoValidoPromocao(lid), telefone: (document.getElementById('ch-cel') || {}).value || ''})});
+      var j = await r.json();
+      mostrarCupom(j.ok ? {ok: true, codigo: j.cupom.codigo, desconto: j.desconto} : {ok: false, motivo: j.motivo});
+      if (!j.ok) window._cupomCodigo = null;
+    } catch (e) { if (el) el.textContent = 'Não consegui conferir o cupom agora.'; }
+  }
+  if (typeof taxaCalculada !== 'undefined' && taxaCalculada > 0) atualizarTaxaCartao();
 }
 </script>
 
@@ -1471,6 +1500,15 @@ async function calcularDescontoPromocao(lojaId, subtotal, formaPagamento, valorF
 <div style="font-size:12px;font-weight:700;color:#f5a623;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">&#128176; Atencao - Pagamento em Dinheiro</div>
 <div style="font-size:13px;color:#ddd;line-height:1.6;">Caso precise de <strong style="color:#f5a623">troco</strong>, informe o valor que vai pagar na observacao do pedido.<br><span style="color:#aaa;font-size:12px;">&#9888; Se o motoboy nao tiver troco, podera solicitar o pagamento via <strong style="color:#f5a623">PIX</strong>. Tenha o app do banco em maos por precaucao.</span></div>
 </div>
+</div>
+
+<div class="secao-checkout" id="bloco-cupom">
+<h4>&#127903;&#65039; Tem cupom?</h4>
+<div style="display:flex;gap:8px">
+<input id="ch-cupom" type="text" placeholder="Digite o código" autocomplete="off" style="flex:1;text-transform:uppercase" onkeydown="if(event.key==='Enter'){event.preventDefault();aplicarCupom();}">
+<button type="button" onclick="aplicarCupom()" style="padding:0 16px;border:none;border-radius:10px;background:#f5a623;color:#000;font-weight:800;cursor:pointer">Aplicar</button>
+</div>
+<div id="cupom-msg" style="font-size:13px;margin-top:8px;min-height:16px"></div>
 </div>
 
 <div class="secao-checkout">

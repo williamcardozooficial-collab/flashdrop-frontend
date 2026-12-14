@@ -268,6 +268,36 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   <div style="font-size:14px;font-weight:700;color:#bb86fc;margin-bottom:6px">Nenhuma promoção ativa</div>
   <div style="font-size:12px;color:#666">Clique em <strong style="color:#bb86fc">+ Nova Promoção</strong> para criar sua primeira promoção</div>
 </div>
+
+<!-- CUPONS: a loja cria códigos de desconto. Desconto só nos produtos, nunca na tele. Não acumula com a promoção (fica o maior). -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px">
+  <div style="font-size:15px;font-weight:700;color:#f5a623">🎟️ Cupons de desconto</div>
+  <button onclick="abrirCupom(null)" style="background:#f5a623;color:#000;border:none;border-radius:20px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer">+ Novo Cupom</button>
+</div>
+<div style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.5">O cliente digita o código no carrinho do cardápio. O desconto é só nos produtos (a entrega fica cheia) e não soma com a promoção: vale o maior.</div>
+<div id="painel-cupom" style="display:none;background:#1a1a2e;border:1px solid #5c4a1a;border-radius:12px;padding:16px;margin-bottom:12px">
+  <h3 id="cupom-form-titulo" style="color:#f5a623;margin:0 0 14px;font-size:15px">🎟️ NOVO CUPOM</h3>
+  <input type="hidden" id="cupom-id" value="">
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Código (o que o cliente digita)</label>
+  <input id="cupom-codigo" type="text" placeholder="Ex: BRISA10" maxlength="30" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box;text-transform:uppercase">
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Tipo de desconto</label>
+  <select id="cupom-tipo" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box"><option value="valor">Valor fixo (R$)</option><option value="percentual">Porcentagem (%)</option></select>
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Valor do desconto</label>
+  <input id="cupom-valor" type="number" min="0" step="0.01" placeholder="Ex: 10" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Pedido mínimo em produtos (R$) <span style="color:#666">(opcional)</span></label>
+  <input id="cupom-minimo" type="number" min="0" step="0.01" placeholder="Ex: 40" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Vale até <span style="color:#666">(opcional)</span></label>
+  <input id="cupom-validade" type="date" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Quantas vezes pode ser usado no total <span style="color:#666">(vazio = sem limite)</span></label>
+  <input id="cupom-limite" type="number" min="1" step="1" placeholder="Ex: 50" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
+  <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Quantas vezes cada cliente pode usar <span style="color:#666">(vazio = sem limite)</span></label>
+  <input id="cupom-limite-cliente" type="number" min="1" step="1" value="1" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
+  <div style="display:flex;gap:8px">
+    <button onclick="salvarCupom(this)" style="flex:1;padding:12px;background:#f5a623;color:#000;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">✅ Salvar cupom</button>
+    <button onclick="document.getElementById('painel-cupom').style.display='none'" style="padding:12px 16px;background:#333;color:#fff;border:none;border-radius:8px;cursor:pointer">Cancelar</button>
+  </div>
+</div>
+<div id="cupons-lista"></div>
 </div></div><div id="sec-relatorio" style="display:none;padding:16px 0">
 <div style="font-size:15px;font-weight:700;color:#ff9500;margin-bottom:14px">&#128196; Relatório da loja</div>
 <div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:14px;margin-bottom:14px">
@@ -1025,7 +1055,7 @@ function showLojaTab(tab){
     btn.style.marginBottom=active?'-2px':'0';
     btn.style.fontWeight=active?'700':'600';
   });
-  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);}if(tab==='clientes'){loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
+  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);}if(tab==='clientes'){loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
   
   
   if(tab==='solicitacoes'){renderSolicitacoes();(_myOrders||[]).filter(function(o){return o.plataforma==='cardapio'&&o.status!=='cancelado';}).forEach(function(o){_alertIdsVistos.add(o.id);});_salvarVistos();if(_alertAtivo)fecharAlertaNovoPedido(false);}
@@ -4808,6 +4838,64 @@ function desativarPromocao(idx){var u=JSON.parse(localStorage.getItem('flashdrop
 
 function showSubTab(sub){window._activeSubTab=sub;var subs=['promocao'];subs.forEach(function(k){var sec=document.getElementById('sec-'+k);var btn=document.getElementById('subtab-'+k);var active=(k===sub);if(sec)sec.style.display=active?'block':'none';if(btn){btn.style.color=active?'#bb86fc':'#888';btn.style.borderBottom=active?'2px solid #bb86fc':'2px solid transparent';}});if(sub==='promocao'){setTimeout(carregarPromocoesLoja,50);}}
 
+
+// ===== CUPONS DA LOJA =====
+var _cuponsLoja=[];
+function _tokLoja(){try{return JSON.parse(localStorage.getItem('flashdrop_user')||'{}').token||'';}catch(e){return '';}}
+function _escC(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+async function carregarCuponsLoja(){
+  var el=document.getElementById('cupons-lista');if(!el)return;
+  try{var r=await fetch(API+'/loja-cupons',{headers:{'Authorization':'Bearer '+_tokLoja()}});var j=await r.json();_cuponsLoja=Array.isArray(j)?j:[];}catch(e){_cuponsLoja=[];}
+  if(!_cuponsLoja.length){el.innerHTML='<div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:16px;text-align:center;color:#888;font-size:13px">Nenhum cupom ainda. Toque em <b style="color:#f5a623">+ Novo Cupom</b>.</div>';return;}
+  el.innerHTML=_cuponsLoja.map(function(c){
+    var val=c.tipo==='percentual'?(parseFloat(c.valor)+'%'):('R$ '+parseFloat(c.valor).toFixed(2).replace('.',','));
+    var det=[];if(parseFloat(c.pedido_minimo)>0)det.push('mínimo R$ '+parseFloat(c.pedido_minimo).toFixed(2).replace('.',','));
+    if(c.validade)det.push('até '+String(c.validade).slice(0,10).split('-').reverse().join('/'));
+    det.push('usado '+(c.usos||0)+(c.limite_total?'/'+c.limite_total:'')+'x');if(c.limite_por_cliente)det.push(c.limite_por_cliente+'x por cliente');
+    return '<div style="background:#1a1a2e;border:1px solid '+(c.ativo?'#5c4a1a':'#333')+';border-radius:12px;padding:12px;margin-bottom:8px;opacity:'+(c.ativo?1:.55)+'">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:16px;font-weight:800;color:#f5a623;letter-spacing:1px">'+_escC(c.codigo)+'</div>'+
+      '<div style="font-size:13px;color:#fff;margin-top:2px">'+val+' de desconto nos produtos</div><div style="font-size:11px;color:#888;margin-top:3px">'+det.join(' · ')+'</div></div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px"><button onclick="ligarCupom('+c.id+','+(!c.ativo)+')" style="background:'+(c.ativo?'#333':'#27ae60')+';color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">'+(c.ativo?'Desativar':'Ativar')+'</button>'+
+      '<button onclick="abrirCupom('+c.id+')" style="background:#2a2a4a;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">Editar</button>'+
+      '<button onclick="apagarCupom('+c.id+')" style="background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">Excluir</button></div></div></div>';
+  }).join('');
+}
+function abrirCupom(id){
+  var c=_cuponsLoja.find(function(x){return x.id===id;})||{};
+  document.getElementById('cupom-id').value=c.id||'';
+  document.getElementById('cupom-form-titulo').textContent=c.id?'✏️ EDITAR CUPOM':'🎟️ NOVO CUPOM';
+  document.getElementById('cupom-codigo').value=c.codigo||'';
+  document.getElementById('cupom-tipo').value=c.tipo||'valor';
+  document.getElementById('cupom-valor').value=c.valor!=null?parseFloat(c.valor):'';
+  document.getElementById('cupom-minimo').value=parseFloat(c.pedido_minimo)>0?parseFloat(c.pedido_minimo):'';
+  document.getElementById('cupom-validade').value=c.validade?String(c.validade).slice(0,10):'';
+  document.getElementById('cupom-limite').value=c.limite_total||'';
+  document.getElementById('cupom-limite-cliente').value=c.id?(c.limite_por_cliente||''):1;
+  var p=document.getElementById('painel-cupom');p.style.display='block';p.scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function salvarCupom(btn){
+  var id=document.getElementById('cupom-id').value;
+  var c=id?_cuponsLoja.find(function(x){return String(x.id)===String(id);}):null;
+  var body={codigo:document.getElementById('cupom-codigo').value,tipo:document.getElementById('cupom-tipo').value,valor:document.getElementById('cupom-valor').value,
+    pedido_minimo:document.getElementById('cupom-minimo').value,validade:document.getElementById('cupom-validade').value,
+    limite_total:document.getElementById('cupom-limite').value,limite_por_cliente:document.getElementById('cupom-limite-cliente').value,ativo:c?c.ativo:true};
+  btn.disabled=true;
+  try{var r=await fetch(API+'/loja-cupons'+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});
+    var j=await r.json();if(!r.ok){fdAlert(j.error||'Erro ao salvar o cupom.');btn.disabled=false;return;}
+    document.getElementById('painel-cupom').style.display='none';carregarCuponsLoja();
+  }catch(e){fdAlert('Erro ao salvar o cupom.');}
+  btn.disabled=false;
+}
+async function ligarCupom(id,ativo){
+  try{await fetch(API+'/loja-cupons/'+id,{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify({ativo:ativo})});}catch(e){}
+  carregarCuponsLoja();
+}
+async function apagarCupom(id){
+  var c=_cuponsLoja.find(function(x){return x.id===id;});
+  var ok=window.fdConfirm?await fdConfirm('Excluir o cupom '+(c?c.codigo:'')+'?'):confirm('Excluir o cupom?');if(!ok)return;
+  try{await fetch(API+'/loja-cupons/'+id,{method:'DELETE',headers:{'Authorization':'Bearer '+_tokLoja()}});}catch(e){}
+  carregarCuponsLoja();
+}
 async function carregarPromocoesLoja(){
   const userData=JSON.parse(localStorage.getItem('flashdrop_user')||'{}');
   const token=userData.token;
