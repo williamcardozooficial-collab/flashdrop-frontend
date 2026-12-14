@@ -326,6 +326,21 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   <button onclick="csugSalvar(this)" style="margin-top:8px;background:#4fc3f7;border:none;color:#000;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">Salvar sugestão</button>
 </div>
 </div></div><div id="sec-relatorio" style="display:none;padding:16px 0">
+<!-- RELATORIO DE LUCRO: custo dos produtos fica so pra loja (nunca no cardapio publico) -->
+<div style="font-size:15px;font-weight:700;color:#27ae60;margin-bottom:10px">💹 Relatório de lucro</div>
+<div style="background:#0d2a1a;border:1px solid #1f6b3a;border-radius:12px;padding:14px;margin-bottom:18px">
+  <div style="font-size:12px;color:#aaa;margin-bottom:10px;line-height:1.5">Cadastre quanto <b>te custa</b> cada produto (só você vê). Daí o relatório mostra quanto sobrou dos pedidos entregues. Vale para os pedidos feitos depois de cadastrar o custo.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">De</div><input id="lucro-de" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Até</div><input id="lucro-ate" type="date" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#0d0d1a;color:#fff;border:1px solid #333"></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button onclick="gerarLucro(this)" style="background:#27ae60;border:none;color:#000;font-weight:800;padding:9px 14px;border-radius:8px;cursor:pointer">Ver lucro</button>
+    <button onclick="abrirCustos()" style="background:#2a2a4a;border:none;color:#fff;padding:9px 14px;border-radius:8px;cursor:pointer">💲 Custos dos produtos</button>
+  </div>
+  <div id="lucro-res" style="margin-top:12px"></div>
+  <div id="custos-box" style="display:none;margin-top:12px"></div>
+</div>
 <div style="font-size:15px;font-weight:700;color:#ff9500;margin-bottom:14px">&#128196; Relatório da loja</div>
 <div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:14px;margin-bottom:14px">
   <div style="font-size:12px;color:#aaa;margin-bottom:10px">Escolha o periodo e gere o PDF completo com seus depositos, saques, pedidos entregues e vendas com promocao — igual ao relatorio que o financeiro usa.</div>
@@ -1082,7 +1097,7 @@ function showLojaTab(tab){
     btn.style.marginBottom=active?'-2px':'0';
     btn.style.fontWeight=active?'700':'600';
   });
-  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);setTimeout(cbCarregar,140);}if(tab==='clientes'){setTimeout(carregarCarrinhosAband,60);loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
+  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);setTimeout(cbCarregar,140);}if(tab==='clientes'){setTimeout(carregarCarrinhosAband,60);loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();setTimeout(lucroDatas,40);}if(tab==='indicacao'){loadLojaIndicacao();}
   
   
   if(tab==='solicitacoes'){renderSolicitacoes();(_myOrders||[]).filter(function(o){return o.plataforma==='cardapio'&&o.status!=='cancelado';}).forEach(function(o){_alertIdsVistos.add(o.id);});_salvarVistos();if(_alertAtivo)fecharAlertaNovoPedido(false);}
@@ -4946,6 +4961,49 @@ async function cbSalvar(btn){
   btn.disabled=true;
   try{var r=await fetch(API+'/loja-cashback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});var j=await r.json();
     if(!r.ok)fdAlert(j.error||'Erro ao salvar.');else{fdAlert(body.ativo?'✅ Cashback ligado! Os clientes ganham '+body.pct+'% quando o pedido for entregue.':'Cashback desligado. O saldo que os clientes já têm continua guardado, mas não dá pra usar enquanto estiver desligado.');cbCarregar();}
+  }catch(e){fdAlert('Erro ao salvar.');}
+  btn.disabled=false;
+}
+
+// ===== RELATORIO DE LUCRO =====
+function _hojeSP(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());}
+function lucroDatas(){var a=document.getElementById('lucro-ate'),d=document.getElementById('lucro-de');if(!a||a.value)return;var h=_hojeSP();a.value=h;d.value=h.slice(0,8)+'01';}
+async function gerarLucro(btn){
+  var de=document.getElementById('lucro-de').value,ate=document.getElementById('lucro-ate').value,el=document.getElementById('lucro-res');
+  if(!de||!ate){fdAlert('Escolha as datas.');return;}
+  btn.disabled=true;el.innerHTML='<div style="color:#aaa;font-size:12px">Calculando...</div>';
+  try{var r=await fetch(API+'/loja-lucro?de='+de+'&ate='+ate,{headers:{'Authorization':'Bearer '+_tokLoja()}});var j=await r.json();
+    if(!r.ok){el.innerHTML='';fdAlert(j.error||'Erro.');btn.disabled=false;return;}
+    var lin=function(a,b,cor){return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f3a2a;font-size:13px"><span style="color:#ccc">'+a+'</span><b style="color:'+(cor||'#fff')+'">'+b+'</b></div>';};
+    var h=lin('Pedidos entregues',j.pedidos)+lin('Vendas nos produtos',_rs(j.vendas))+lin('Descontos (promoção, cupom, cashback)','-'+_rs(j.descontos),'#f5a623')+lin('Recebido nos produtos',_rs(j.recebido));
+    if(j.pedidos_com_custo>0){
+      h+=lin('Custo dos produtos'+(j.pedidos_sem_custo?' ('+j.pedidos_com_custo+' pedidos)':''),'-'+_rs(j.custo),'#ff6b6b')+
+        '<div style="display:flex;justify-content:space-between;padding:8px 0;font-size:15px"><b style="color:#fff">Lucro</b><b style="color:'+(j.lucro>=0?'#27ae60':'#ff6b6b')+'">'+_rs(j.lucro)+(j.margem!=null?' <span style="font-size:12px;color:#9fd8b2">('+String(j.margem).replace('.',',')+'%)</span>':'')+'</b></div>';
+      if(j.pedidos_sem_custo)h+='<div style="color:#ffd54f;font-size:11px;line-height:1.5">⚠️ '+j.pedidos_sem_custo+' pedido(s) sem custo cadastrado ficaram fora do lucro.</div>';
+      if(j.pedidos_custo_incompleto)h+='<div style="color:#ffd54f;font-size:11px;line-height:1.5">⚠️ '+j.pedidos_custo_incompleto+' pedido(s) tinham produto sem custo: o lucro deles aparece maior. Cadastre o custo de todos os produtos.</div>';
+    }else h+='<div style="color:#ffd54f;font-size:12px;margin-top:8px;line-height:1.5">Nenhum pedido desse período tem custo. Toque em <b>💲 Custos dos produtos</b>, cadastre, e os próximos pedidos já entram no lucro.</div>';
+    el.innerHTML=h;
+  }catch(e){el.innerHTML='';fdAlert('Erro ao calcular.');}
+  btn.disabled=false;
+}
+async function abrirCustos(){
+  var box=document.getElementById('custos-box');
+  if(box.style.display==='block'){box.style.display='none';return;}
+  box.style.display='block';box.innerHTML='<div style="color:#aaa;font-size:12px">Carregando produtos...</div>';
+  var lid='';try{lid=JSON.parse(localStorage.getItem('flashdrop_user')||'{}').id||'';}catch(e){}
+  var prods=[],custos={};
+  try{prods=await (await fetch(API+'/produtos?loja_id='+lid)).json();if(!Array.isArray(prods))prods=[];}catch(e){}
+  try{custos=await (await fetch(API+'/loja-custos',{headers:{'Authorization':'Bearer '+_tokLoja()}})).json();}catch(e){}
+  if(!prods.length){box.innerHTML='<div style="color:#888;font-size:12px">Nenhum produto no cardápio.</div>';return;}
+  box.innerHTML='<div style="font-size:12px;color:#ddd;margin-bottom:6px">Quanto te custa cada um (R$). Deixe vazio se não souber.</div>'+
+    prods.map(function(p){var c=custos&&custos[p.id]!=null?custos[p.id]:'';return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #1f3a2a"><div style="flex:1;font-size:12px;color:#fff">'+_escC(p.nome)+' <span style="color:#888">· vende '+_rs(p.preco)+'</span></div><input class="custo-inp" data-id="'+p.id+'" type="number" min="0" step="0.01" value="'+c+'" placeholder="custo" style="width:90px;padding:6px;border-radius:6px;background:#0d0d1a;color:#fff;border:1px solid #333"></div>';}).join('')+
+    '<button onclick="salvarCustos(this)" style="margin-top:10px;width:100%;background:#27ae60;border:none;color:#000;font-weight:800;padding:10px;border-radius:8px;cursor:pointer">Salvar custos</button>';
+}
+async function salvarCustos(btn){
+  var c={};Array.prototype.slice.call(document.querySelectorAll('.custo-inp')).forEach(function(i){c[i.dataset.id]=i.value;});
+  btn.disabled=true;
+  try{var r=await fetch(API+'/loja-custos',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify({custos:c})});var j=await r.json();
+    if(!r.ok)fdAlert(j.error||'Erro ao salvar.');else{fdAlert('✅ Custos salvos! Os próximos pedidos já entram no relatório de lucro.');document.getElementById('custos-box').style.display='none';}
   }catch(e){fdAlert('Erro ao salvar.');}
   btn.disabled=false;
 }
