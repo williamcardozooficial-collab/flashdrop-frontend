@@ -1455,7 +1455,7 @@ document.addEventListener('input',function(e){if(e.target&&e.target.id==='ch-cel
 function mostrarCupom(c) {
   var el = document.getElementById('cupom-msg'); if (!el) return;
   if (!c) { el.innerHTML = ''; return; }
-  if (c.ok && c.usado !== false) { el.style.color = '#27ae60'; el.textContent = '✅ Cupom ' + c.codigo + ' aplicado: -R$ ' + (parseFloat(c.desconto) || 0).toFixed(2) + ' nos produtos'; }
+  if (c.ok && c.usado !== false) { el.style.color = '#27ae60'; el.textContent = '✅ Cupom ' + c.codigo + ' aplicado: -R$ ' + (parseFloat(c.desconto) || 0).toFixed(2).replace('.', ',') + ' nos produtos'; }
   else { el.style.color = '#f5a623'; el.textContent = '⚠️ ' + (c.motivo || 'Cupom inválido.'); }
 }
 async function aplicarCupom() {
