@@ -269,10 +269,15 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   <div style="font-size:12px;color:#666">Clique em <strong style="color:#bb86fc">+ Nova Promoção</strong> para criar sua primeira promoção</div>
 </div>
 
+<div id="robo-convite" style="display:none;margin:22px 0 0;border:2px solid #ffeb3b;border-radius:12px;padding:14px;text-align:center;background:#2a1f00">
+  <div style="font-size:16px;font-weight:900;color:#ffeb3b">🔒 Cupons e Cashback são do Atendente no WhatsApp</div>
+  <div style="font-size:12px;color:#ddd;margin:8px 0;line-height:1.5">Ligue o robô atendente e libere: <b>cupons de desconto</b> (em % ou R$) e <b>cashback</b> pros clientes voltarem a comprar. Com o robô desligado, os cupons e o cashback param de valer.</div>
+  <button onclick="irParaRobo()" style="background:#ffeb3b;color:#000;border:none;border-radius:20px;padding:8px 18px;font-weight:900;font-size:13px;cursor:pointer">🤖 LIGAR O ROBÔ</button>
+</div>
 <!-- CUPONS: a loja cria códigos de desconto. Desconto só nos produtos, nunca na tele. Não acumula com a promoção (fica o maior). -->
 <div style="display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px">
   <div style="font-size:15px;font-weight:700;color:#f5a623">🎟️ Cupons de desconto</div>
-  <button onclick="abrirCupom(null)" style="background:#f5a623;color:#000;border:none;border-radius:20px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer">+ Novo Cupom</button>
+  <button id="btn-novo-cupom" onclick="abrirCupom(null)" style="background:#f5a623;color:#000;border:none;border-radius:20px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer">+ Novo Cupom</button>
 </div>
 <div style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.5">O cliente digita o código no carrinho do cardápio. O desconto é só nos produtos (a entrega fica cheia) e não soma com a promoção: vale o maior.</div>
 <div id="painel-cupom" style="display:none;background:#1a1a2e;border:1px solid #5c4a1a;border-radius:12px;padding:16px;margin-bottom:12px">
@@ -281,9 +286,11 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Código (o que o cliente digita)</label>
   <input id="cupom-codigo" type="text" placeholder="Ex: BRISA10" maxlength="30" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box;text-transform:uppercase">
   <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Tipo de desconto</label>
-  <select id="cupom-tipo" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box"><option value="valor">Valor fixo (R$)</option><option value="percentual">Porcentagem (%)</option></select>
+  <select id="cupom-tipo" onchange="cupomTipoMudou()" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box"><option value="valor">Valor fixo (R$)</option><option value="percentual">Porcentagem (%)</option></select>
   <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Valor do desconto</label>
   <input id="cupom-valor" type="number" min="0" step="0.01" placeholder="Ex: 10" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
+  <div id="cupom-max-box" style="display:none"><label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Desconto máximo (R$) <span style="color:#666">(opcional, ex: 40% mas no máximo R$ 15)</span></label>
+  <input id="cupom-max" type="number" min="0" step="0.01" placeholder="Sem máximo" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box"></div>
   <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Pedido mínimo em produtos (R$) <span style="color:#666">(opcional)</span></label>
   <input id="cupom-minimo" type="number" min="0" step="0.01" placeholder="Ex: 40" style="width:100%;padding:10px;background:#0d0d1a;border:1px solid #333;border-radius:8px;color:#fff;margin-bottom:10px;box-sizing:border-box">
   <label style="color:#aaa;font-size:12px;display:block;margin-bottom:4px;">Vale até <span style="color:#666">(opcional)</span></label>
@@ -302,13 +309,16 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
 <div style="font-size:15px;font-weight:700;color:#27ae60;margin:22px 0 10px">💰 Cashback</div>
 <div style="background:#0d2a1a;border:1px solid #1f6b3a;border-radius:12px;padding:12px">
   <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="cb-ativo" style="width:18px;height:18px;accent-color:#27ae60"><b style="color:#fff;font-size:13px">Dar cashback pros clientes</b></label>
-  <div style="color:#aaa;font-size:11px;margin-top:4px;line-height:1.5">Quando o pedido é <b>entregue</b>, o cliente ganha a % do valor dos produtos pra usar como desconto no próximo pedido aqui (só nos produtos; a entrega é sempre cheia). Quem paga o desconto é a loja.</div>
+  <div style="color:#aaa;font-size:11px;margin-top:4px;line-height:1.5">Quando o pedido é <b>entregue</b>, o cliente ganha cashback (uma % ou um valor fixo) pra usar como desconto no próximo pedido aqui (só nos produtos; a entrega é sempre cheia). Quem paga o desconto é a loja.</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Quanto volta (%)</div><input id="cb-pct" type="number" min="1" max="20" step="0.5" value="5" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Tipo</div><select id="cb-tipo" onchange="cbTipoMudou()" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"><option value="percentual">Porcentagem (%)</option><option value="valor">Valor fixo (R$)</option></select></div>
+    <div id="cb-valor-box" style="display:none"><div style="font-size:12px;color:#ddd;margin-bottom:4px">Valor por pedido (R$)</div><input id="cb-valor" type="number" min="0" step="0.01" placeholder="Ex: 3" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
+    <div id="cb-pct-box"><div style="font-size:12px;color:#ddd;margin-bottom:4px">Quanto volta (%)</div><input id="cb-pct" type="number" min="1" max="20" step="0.5" value="5" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
+    <div id="cb-max-box"><div style="font-size:12px;color:#ddd;margin-bottom:4px">Máximo por pedido (R$)</div><input id="cb-max" type="number" min="0" step="0.01" placeholder="Sem máximo" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
     <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Vale por (dias)</div><input id="cb-dias" type="number" min="7" max="365" step="1" value="60" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
   </div>
   <div id="cb-resumo" style="color:#9fd8b2;font-size:12px;margin-top:8px;line-height:1.5"></div>
-  <button onclick="cbSalvar(this)" style="margin-top:8px;background:#27ae60;border:none;color:#000;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">Salvar cashback</button>
+  <button id="btn-cb-salvar" onclick="cbSalvar(this)" style="margin-top:8px;background:#27ae60;border:none;color:#000;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">Salvar cashback</button>
 </div>
 <!-- SUGESTAO NO CARRINHO DO CARDAPIO (independente do robo) -->
 <div style="font-size:15px;font-weight:700;color:#4fc3f7;margin:22px 0 10px">🥤 Sugestão no carrinho</div>
@@ -4948,19 +4958,29 @@ async function tirarCarrinho(id){
   carregarCarrinhosAband();
 }
 
+// ===== CUPOM/CASHBACK SÓ COM O ROBÔ ATENDENTE (incentivo pra loja ligar o robô) =====
+function roboTrava(travado){
+  var cv=document.getElementById('robo-convite');if(cv)cv.style.display=travado?'block':'none';
+  ['btn-novo-cupom','btn-cb-salvar','cb-ativo'].forEach(function(id){var e=document.getElementById(id);if(e){e.disabled=!!travado;e.style.opacity=travado?.45:1;}});
+}
+function irParaRobo(){try{showLojaTab('cardapio');}catch(e){}setTimeout(function(){var b=document.getElementById('atend-box');if(b)b.scrollIntoView({behavior:'smooth',block:'start'});},400);}
+function cupomTipoMudou(){var b=document.getElementById('cupom-max-box');if(b)b.style.display=document.getElementById('cupom-tipo').value==='percentual'?'block':'none';}
+function cbTipoMudou(){var v=document.getElementById('cb-tipo').value==='valor';document.getElementById('cb-valor-box').style.display=v?'block':'none';document.getElementById('cb-pct-box').style.display=v?'none':'block';document.getElementById('cb-max-box').style.display=v?'none':'block';}
 // ===== CASHBACK =====
 function _rs(v){return 'R$ '+(parseFloat(v)||0).toFixed(2).replace('.',',');}
 async function cbCarregar(){
   try{var r=await fetch(API+'/loja-cashback',{headers:{'Authorization':'Bearer '+_tokLoja()}});var j=await r.json();if(!r.ok)return;
     document.getElementById('cb-ativo').checked=!!j.ativo;document.getElementById('cb-pct').value=j.pct||5;document.getElementById('cb-dias').value=j.dias||60;
+    document.getElementById('cb-tipo').value=j.tipo||'percentual';document.getElementById('cb-valor').value=j.valor||'';document.getElementById('cb-max').value=j.max||'';cbTipoMudou();
+    roboTrava(!j.robo_ligado);
     document.getElementById('cb-resumo').innerHTML=(j.clientes_com_saldo||j.dado_30d)?('Clientes com saldo: <b>'+j.clientes_com_saldo+'</b> ('+_rs(j.saldo_em_aberto)+' em aberto) · Últimos 30 dias: dado '+_rs(j.dado_30d)+', usado '+_rs(j.usado_30d)):'';
   }catch(e){}
 }
 async function cbSalvar(btn){
-  var body={ativo:document.getElementById('cb-ativo').checked,pct:document.getElementById('cb-pct').value,dias:document.getElementById('cb-dias').value};
+  var body={ativo:document.getElementById('cb-ativo').checked,tipo:document.getElementById('cb-tipo').value,pct:document.getElementById('cb-pct').value,valor:document.getElementById('cb-valor').value,max:document.getElementById('cb-max').value,dias:document.getElementById('cb-dias').value};
   btn.disabled=true;
   try{var r=await fetch(API+'/loja-cashback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});var j=await r.json();
-    if(!r.ok)fdAlert(j.error||'Erro ao salvar.');else{fdAlert(body.ativo?'✅ Cashback ligado! Os clientes ganham '+body.pct+'% quando o pedido for entregue.':'Cashback desligado. O saldo que os clientes já têm continua guardado, mas não dá pra usar enquanto estiver desligado.');cbCarregar();}
+    if(!r.ok){fdAlert(j.error||'Erro ao salvar.');if(j.robo_off)roboTrava(true);}else{fdAlert(body.ativo?'✅ Cashback ligado! Os clientes ganham '+(body.tipo==='valor'?'R$ '+body.valor:body.pct+'%')+' quando o pedido for entregue.':'Cashback desligado. O saldo que os clientes já têm continua guardado, mas não dá pra usar enquanto estiver desligado.');cbCarregar();}
   }catch(e){fdAlert('Erro ao salvar.');}
   btn.disabled=false;
 }
@@ -5016,7 +5036,7 @@ async function carregarCuponsLoja(){
   try{var r=await fetch(API+'/loja-cupons',{headers:{'Authorization':'Bearer '+_tokLoja()}});var j=await r.json();_cuponsLoja=Array.isArray(j)?j:[];}catch(e){_cuponsLoja=[];}
   if(!_cuponsLoja.length){el.innerHTML='<div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:16px;text-align:center;color:#888;font-size:13px">Nenhum cupom ainda. Toque em <b style="color:#f5a623">+ Novo Cupom</b>.</div>';return;}
   el.innerHTML=_cuponsLoja.map(function(c){
-    var val=c.tipo==='percentual'?(parseFloat(c.valor)+'%'):('R$ '+parseFloat(c.valor).toFixed(2).replace('.',','));
+    var val=c.tipo==='percentual'?(parseFloat(c.valor)+'%'+(parseFloat(c.desconto_maximo)>0?' (máx. R$ '+parseFloat(c.desconto_maximo).toFixed(2).replace('.',',')+')':'')):('R$ '+parseFloat(c.valor).toFixed(2).replace('.',','));
     var det=[];if(parseFloat(c.pedido_minimo)>0)det.push('mínimo R$ '+parseFloat(c.pedido_minimo).toFixed(2).replace('.',','));
     if(c.validade)det.push('até '+String(c.validade).slice(0,10).split('-').reverse().join('/'));
     det.push('usado '+(c.usos||0)+(c.limite_total?'/'+c.limite_total:'')+'x');if(c.limite_por_cliente)det.push(c.limite_por_cliente+'x por cliente');
@@ -5034,6 +5054,7 @@ function abrirCupom(id){
   document.getElementById('cupom-form-titulo').textContent=c.id?'✏️ EDITAR CUPOM':'🎟️ NOVO CUPOM';
   document.getElementById('cupom-codigo').value=c.codigo||'';
   document.getElementById('cupom-tipo').value=c.tipo||'valor';
+  document.getElementById('cupom-max').value=parseFloat(c.desconto_maximo)>0?parseFloat(c.desconto_maximo):'';cupomTipoMudou();
   document.getElementById('cupom-valor').value=c.valor!=null?parseFloat(c.valor):'';
   document.getElementById('cupom-minimo').value=parseFloat(c.pedido_minimo)>0?parseFloat(c.pedido_minimo):'';
   document.getElementById('cupom-validade').value=c.validade?String(c.validade).slice(0,10):'';
@@ -5044,18 +5065,18 @@ function abrirCupom(id){
 async function salvarCupom(btn){
   var id=document.getElementById('cupom-id').value;
   var c=id?_cuponsLoja.find(function(x){return String(x.id)===String(id);}):null;
-  var body={codigo:document.getElementById('cupom-codigo').value,tipo:document.getElementById('cupom-tipo').value,valor:document.getElementById('cupom-valor').value,
+  var body={codigo:document.getElementById('cupom-codigo').value,tipo:document.getElementById('cupom-tipo').value,valor:document.getElementById('cupom-valor').value,desconto_maximo:document.getElementById('cupom-max').value,
     pedido_minimo:document.getElementById('cupom-minimo').value,validade:document.getElementById('cupom-validade').value,
     limite_total:document.getElementById('cupom-limite').value,limite_por_cliente:document.getElementById('cupom-limite-cliente').value,ativo:c?c.ativo:true};
   btn.disabled=true;
   try{var r=await fetch(API+'/loja-cupons'+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});
-    var j=await r.json();if(!r.ok){fdAlert(j.error||'Erro ao salvar o cupom.');btn.disabled=false;return;}
+    var j=await r.json();if(!r.ok){fdAlert(j.error||'Erro ao salvar o cupom.');if(j.robo_off)roboTrava(true);btn.disabled=false;return;}
     document.getElementById('painel-cupom').style.display='none';carregarCuponsLoja();
   }catch(e){fdAlert('Erro ao salvar o cupom.');}
   btn.disabled=false;
 }
 async function ligarCupom(id,ativo){
-  try{await fetch(API+'/loja-cupons/'+id,{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify({ativo:ativo})});}catch(e){}
+  try{var _r=await fetch(API+'/loja-cupons/'+id,{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify({ativo:ativo})});if(!_r.ok){var _j=await _r.json();fdAlert(_j.error||'Erro.');if(_j.robo_off)roboTrava(true);}}catch(e){}
   carregarCuponsLoja();
 }
 async function apagarCupom(id){

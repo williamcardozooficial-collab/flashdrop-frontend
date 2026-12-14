@@ -424,7 +424,7 @@ function addSugCarrinho(btn){
 addFromBtn(btn);
 }
 function abrirCarrinho(){
-try{var _l0=lojaGlobal?lojaGlobal.id:null;if(_l0&&!window._cbLojaPedido){window._cbLojaPedido=1;fetch(API+'/cashback/saldo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loja_id:_l0,telefone:''})}).then(function(r){return r.json();}).then(function(j){window._cbLoja=j.ativo?{ativo:true,pct:j.pct,saldo:0}:null;conferirCashback();}).catch(function(){});}else conferirCashback();}catch(eCb){}
+try{var _l0=lojaGlobal?lojaGlobal.id:null;if(_l0&&!window._cbLojaPedido){window._cbLojaPedido=1;fetch(API+'/cashback/saldo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loja_id:_l0,telefone:''})}).then(function(r){return r.json();}).then(function(j){window._cbLoja=j.ativo?{ativo:true,tipo:j.tipo,pct:j.pct,valor:j.valor,max:j.max,saldo:0}:null;conferirCashback();}).catch(function(){});}else conferirCashback();}catch(eCb){}
 var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
 renderCartLista(lid);
 document.getElementById('modal-carrinho').classList.add('ativo');
@@ -1431,13 +1431,14 @@ function mostrarCashback(c){
   var el=document.getElementById('bloco-cashback');if(!el)return;
   if(!c||!c.ativo){el.style.display='none';return;}
   el.style.display='block';
-  var pct=(parseFloat(c.pct)||0).toString().replace('.',',');
-  if(!(c.saldo>0)){el.innerHTML='<div style="color:#7ee2a0;font-size:13px">💰 Esta loja dá <b>'+pct+'% de cashback</b>: quando o pedido for entregue, você ganha esse valor pra usar no próximo pedido.</div>';return;}
+  var _rs=function(v){return 'R$ '+(parseFloat(v)||0).toFixed(2).replace('.',',');};
+  var pct=c.tipo==='valor'?_rs(c.valor):((parseFloat(c.pct)||0).toString().replace('.',',')+'%'+(parseFloat(c.max)>0?' (até '+_rs(c.max)+')':''));
+  if(!(c.saldo>0)){el.innerHTML='<div style="color:#7ee2a0;font-size:13px">💰 Esta loja dá <b>'+pct+' de cashback</b>: quando o pedido for entregue, você ganha esse valor pra usar no próximo pedido.</div>';return;}
   var marcado=window._usarCashback!==false;
   el.innerHTML='<div style="color:#fff;font-size:14px;font-weight:700">💰 Você tem R$ '+c.saldo.toFixed(2).replace('.',',')+' de cashback</div>'+
     '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;color:#ddd;font-size:13px"><input type="checkbox" id="ch-usar-cashback"'+(marcado?' checked':'')+' onchange="usarCashback(this.checked)" style="width:18px;height:18px;accent-color:#27ae60">Usar no pedido (desconto nos produtos)</label>'+
     (c.usado>0?'<div style="color:#27ae60;font-size:12px;margin-top:6px">✅ -R$ '+c.usado.toFixed(2).replace('.',',')+' de cashback aplicado</div>':'')+
-    '<div style="color:#888;font-size:11px;margin-top:6px">E ainda ganha '+pct+'% de volta neste pedido.</div>';
+    '<div style="color:#888;font-size:11px;margin-top:6px">E ainda ganha '+pct+' de volta neste pedido.</div>';
 }
 function usarCashback(v){window._usarCashback=!!v;if(typeof taxaCalculada!=='undefined'&&taxaCalculada>0)atualizarTaxaCartao();else conferirCashback();}
 function conferirCashback(){clearTimeout(_cbT);_cbT=setTimeout(async function(){
@@ -1445,7 +1446,7 @@ function conferirCashback(){clearTimeout(_cbT);_cbT=setTimeout(async function(){
   var cel=((document.getElementById('ch-cel')||{}).value||'').replace(/\D/g,'');
   if(cel.length<10){mostrarCashback(window._cbLoja||null);return;}
   try{var r=await fetch(API+'/cashback/saldo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loja_id:lid,telefone:cel})});var j=await r.json();
-    mostrarCashback({ativo:j.ativo,pct:j.pct,saldo:j.saldo||0,usado:0});
+    mostrarCashback({ativo:j.ativo,tipo:j.tipo,pct:j.pct,valor:j.valor,max:j.max,saldo:j.saldo||0,usado:0});
     if(j.ativo&&j.saldo>0&&typeof taxaCalculada!=='undefined'&&taxaCalculada>0)atualizarTaxaCartao();
   }catch(e){}
 },800);}
