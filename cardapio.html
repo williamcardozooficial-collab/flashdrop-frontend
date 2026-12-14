@@ -335,7 +335,7 @@ function salvarRascunho(){clearTimeout(_rascT);_rascT=setTimeout(function(){try{
 if(window._rascPausa&&Date.now()-window._rascPausa<120000)return;
 var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
 var cel=((document.getElementById('ch-cel')||{}).value||'').replace(/\D/g,'');if(cel.length<10)return;
-var itens=getCarrinho(lid).map(function(i){return {nome:i.nome+((i.adicionais&&i.adicionais.length)?' ('+i.adicionais.join(', ')+')':''),qtd:qtdL(i),preco:parseFloat(i.preco)||0};});
+var itens=getCarrinho(lid).map(function(i){return {id:i.id,nome:i.nome,qtd:qtdL(i),preco:parseFloat(i.preco)||0,adicionais:i.adicionais||[],obs:i.obs||''};});
 fetch(API+'/carrinho-rascunho',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loja_id:lid,telefone:cel,nome:(document.getElementById('ch-nome')||{}).value||'',itens:itens})}).catch(function(){});
 }catch(e){}},2500);}
 document.addEventListener('input',function(e){if(e.target&&(e.target.id==='ch-cel'||e.target.id==='ch-nome'))salvarRascunho();});

@@ -4923,41 +4923,41 @@ async function csugSalvar(btn){
   btn.disabled=false;
 }
 
-// ===== CARRINHOS ABANDONADOS =====
+// ===== CARRINHOS ABANDONADOS (só com o robô atendente: o robô avisa o cliente e continua o pedido) =====
 var _carAb=[];
 function _quando(d){var m=Math.round((Date.now()-new Date(d).getTime())/60000);if(m<60)return 'há '+m+' min';var h=Math.round(m/60);if(h<24)return 'há '+h+'h';return 'há '+Math.round(h/24)+' dia(s)';}
+var CAR_INSTR='<div style="font-size:12px;color:#ddd;line-height:1.6;margin:6px 0 10px">Quando o cliente monta o carrinho no seu cardápio, digita o celular e <b>não finaliza</b>, depois de <b>30 minutos</b> o <b>robô atendente</b> manda no WhatsApp dele:<br>'+
+  '<span style="color:#aaa">“Oi Ana! Você deixou isso no carrinho: 2x Pastel, 1x Coca… Quer que eu finalize o pedido por aqui? 1️⃣ Sim 2️⃣ Não”</span><br>'+
+  'Se ele responder <b>1</b>, o robô continua o pedido com o carrinho já montado (endereço e pagamento) e o pedido cai aqui no painel. '+
+  'Avisa uma vez só por carrinho, só com a loja aberta, e conta como mensagem do robô.</div>';
 async function carregarCarrinhosAband(){
   var box=document.getElementById('carrinhos-box');if(!box)return;
-  try{var r=await fetch(API+'/loja-carrinhos',{headers:{'Authorization':'Bearer '+_tokLoja()}});_carAb=await r.json();if(!Array.isArray(_carAb))_carAb=[];}catch(e){_carAb=[];}
-  if(!_carAb.length){box.style.display='none';return;}
+  var j={};try{var r=await fetch(API+'/loja-carrinhos',{headers:{'Authorization':'Bearer '+_tokLoja()}});j=await r.json();}catch(e){j={};}
   box.style.display='block';
-  box.innerHTML='<b style="font-size:14px;color:#f5a623">🛒 Carrinhos abandonados ('+_carAb.length+')</b>'+
-    '<div style="font-size:11px;color:#aaa;margin:4px 0 10px;line-height:1.5">Clientes que montaram o carrinho no cardápio, digitaram o celular e não finalizaram. Toque em <b>Chamar</b> pra abrir o WhatsApp com uma mensagem pronta.</div>'+
+  if(!j.robo_ligado){
+    box.innerHTML='<b style="font-size:14px;color:#f5a623">🛒 Carrinho abandonado</b>'+CAR_INSTR+
+      '<div style="border:2px solid #ffeb3b;border-radius:10px;padding:10px;text-align:center;background:#2a1f00"><div style="color:#ffeb3b;font-weight:900;font-size:13px">🔒 Precisa do Atendente no WhatsApp (robô) ligado</div>'+
+      '<button onclick="irParaRobo()" style="margin-top:8px;background:#ffeb3b;color:#000;border:none;border-radius:20px;padding:7px 16px;font-weight:900;font-size:12px;cursor:pointer">🤖 LIGAR O ROBÔ</button></div>';
+    return;
+  }
+  _carAb=Array.isArray(j.carrinhos)?j.carrinhos:[];
+  var avisados=_carAb.filter(function(c){return c.aviso_em;}).length,viraram=_carAb.filter(function(c){return c.pedido_id;}).length;
+  box.innerHTML='<details><summary style="cursor:pointer;font-size:14px;color:#f5a623;font-weight:700">🛒 Carrinho abandonado ('+_carAb.length+')'+(viraram?' · <span style="color:#25D366">'+viraram+' virou pedido</span>':'')+' <span style="font-size:11px;color:#888;font-weight:400">— toque pra ver como funciona</span></summary>'+CAR_INSTR+'</details>'+
+    (_carAb.length?'':'<div style="font-size:12px;color:#888;margin-top:6px">Nenhum carrinho abandonado nos últimos 3 dias.</div>')+
     _carAb.map(function(c){
       var itens=(c.itens||[]).map(function(i){return (i.qtd>1?i.qtd+'x ':'')+_escC(i.nome);}).join(', ');
-      return '<div style="background:#161616;border:1px solid #2a2a2a;border-radius:10px;padding:10px;margin-bottom:8px">'+
+      var st=c.pedido_id?'<span style="color:#25D366;font-size:11px;font-weight:700">✅ virou pedido #'+c.pedido_id+'</span>':(c.aviso_em?'<span style="color:#4fc3f7;font-size:11px">🤖 robô avisou '+_quando(c.aviso_em)+'</span>':'<span style="color:#888;font-size:11px">⏳ o robô vai avisar quando a loja estiver aberta</span>');
+      return '<div style="background:#161616;border:1px solid #2a2a2a;border-radius:10px;padding:10px;margin-top:8px">'+
         '<div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#fff;font-size:13px">'+_escC(c.nome||'Cliente')+'</b><span style="color:#888;font-size:11px">'+_quando(c.atualizado)+'</span></div>'+
         '<div style="color:#ccc;font-size:12px;margin:4px 0">'+itens+'</div>'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#f5a623;font-weight:700;font-size:13px">R$ '+parseFloat(c.total||0).toFixed(2).replace('.',',')+'</span>'+
-        '<div style="display:flex;gap:6px">'+(c.chamado_em?'<span style="color:#25D366;font-size:11px;align-self:center">✓ chamado</span>':'')+
-        '<button onclick="chamarCarrinho('+c.id+')" style="background:#25D366;color:#000;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer">Chamar</button>'+
-        '<button onclick="tirarCarrinho('+c.id+')" style="background:#333;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">Tirar</button></div></div></div>';
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="color:#f5a623;font-weight:700;font-size:13px">R$ '+parseFloat(c.total||0).toFixed(2).replace('.',',')+'</span>'+st+
+        '<button onclick="tirarCarrinho('+c.id+')" style="background:#333;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-size:11px;cursor:pointer">Tirar</button></div></div>';
     }).join('');
-}
-function chamarCarrinho(id){
-  var c=_carAb.find(function(x){return x.id===id;});if(!c)return;
-  var tel=String(c.telefone||'').replace(/\D/g,'');if(tel.length<=11)tel='55'+tel;
-  var nomeLoja='';try{var u=JSON.parse(localStorage.getItem('flashdrop_user')||'{}');nomeLoja=u.nome_loja||u.name||u.username||'';}catch(e){}
-  var primeiro=String(c.nome||'').trim().split(' ')[0];
-  var msg='Oi'+(primeiro?' '+primeiro:'')+'! Aqui é '+(nomeLoja?'da '+nomeLoja:'da loja')+' 😊 Vi que você montou um pedido no nosso cardápio e não chegou a finalizar. Ficou alguma dúvida? Posso te ajudar a terminar?';
-  window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(msg),'_blank');
-  fetch(API+'/loja-carrinhos/'+id+'/chamado',{method:'POST',headers:{'Authorization':'Bearer '+_tokLoja()}}).then(function(){carregarCarrinhosAband();}).catch(function(){});
 }
 async function tirarCarrinho(id){
   try{await fetch(API+'/loja-carrinhos/'+id,{method:'DELETE',headers:{'Authorization':'Bearer '+_tokLoja()}});}catch(e){}
   carregarCarrinhosAband();
 }
-
 // ===== CUPOM/CASHBACK SÓ COM O ROBÔ ATENDENTE (incentivo pra loja ligar o robô) =====
 function roboTrava(travado){
   var cv=document.getElementById('robo-convite');if(cv)cv.style.display=travado?'block':'none';
