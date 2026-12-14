@@ -298,6 +298,21 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   </div>
 </div>
 <div id="cupons-lista"></div>
+<!-- SUGESTAO NO CARRINHO DO CARDAPIO (independente do robo) -->
+<div style="font-size:15px;font-weight:700;color:#4fc3f7;margin:22px 0 10px">🥤 Sugestão no carrinho</div>
+<div style="background:#0d1f2a;border:1px solid #1f4c5c;border-radius:12px;padding:12px">
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="csug-ativo" onchange="csugMostrar()" style="width:18px;height:18px;accent-color:#4fc3f7"><b style="color:#fff;font-size:13px">Oferecer produtos no carrinho do cardápio online</b></label>
+  <div style="color:#aaa;font-size:11px;margin-top:4px;line-height:1.5">Quando o cliente abre o carrinho, aparecem os produtos escolhidos com o botão <b>+ Adicionar</b> (ex: bebidas). Some sozinho quando ele já pegou algum deles.</div>
+  <div id="csug-campos" style="display:none;margin-top:8px">
+    <div style="font-size:12px;color:#ddd;margin-bottom:4px">Categoria:</div>
+    <select id="csug-cat" onchange="csugRenderProds()" style="width:100%;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></select>
+    <div style="font-size:12px;color:#ddd;margin:8px 0 4px">Produtos (nenhum marcado = a categoria toda, até 9):</div>
+    <div id="csug-prods" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#ddd;max-height:180px;overflow:auto"></div>
+    <div style="font-size:12px;color:#ddd;margin:8px 0 4px">Texto:</div>
+    <input id="csug-texto" maxlength="200" placeholder="🥤 Que tal uma bebida pra acompanhar?" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a">
+  </div>
+  <button onclick="csugSalvar(this)" style="margin-top:8px;background:#4fc3f7;border:none;color:#000;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">Salvar sugestão</button>
+</div>
 </div></div><div id="sec-relatorio" style="display:none;padding:16px 0">
 <div style="font-size:15px;font-weight:700;color:#ff9500;margin-bottom:14px">&#128196; Relatório da loja</div>
 <div style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:14px;margin-bottom:14px">
@@ -1055,7 +1070,7 @@ function showLojaTab(tab){
     btn.style.marginBottom=active?'-2px':'0';
     btn.style.fontWeight=active?'700':'600';
   });
-  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);}if(tab==='clientes'){loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
+  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);}if(tab==='clientes'){loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
   
   
   if(tab==='solicitacoes'){renderSolicitacoes();(_myOrders||[]).filter(function(o){return o.plataforma==='cardapio'&&o.status!=='cancelado';}).forEach(function(o){_alertIdsVistos.add(o.id);});_salvarVistos();if(_alertAtivo)fecharAlertaNovoPedido(false);}
@@ -4839,6 +4854,37 @@ function desativarPromocao(idx){var u=JSON.parse(localStorage.getItem('flashdrop
 function showSubTab(sub){window._activeSubTab=sub;var subs=['promocao'];subs.forEach(function(k){var sec=document.getElementById('sec-'+k);var btn=document.getElementById('subtab-'+k);var active=(k===sub);if(sec)sec.style.display=active?'block':'none';if(btn){btn.style.color=active?'#bb86fc':'#888';btn.style.borderBottom=active?'2px solid #bb86fc':'2px solid transparent';}});if(sub==='promocao'){setTimeout(carregarPromocoesLoja,50);}}
 
 
+
+// ===== SUGESTAO NO CARRINHO DO CARDAPIO =====
+var _csug=null,_csugCats=[],_csugProds=[];
+function csugMostrar(){var a=document.getElementById('csug-ativo'),c=document.getElementById('csug-campos');if(a&&c)c.style.display=a.checked?'block':'none';}
+async function csugCarregar(){
+  var lid='';try{lid=JSON.parse(localStorage.getItem('flashdrop_user')||'{}').id||'';}catch(e){}
+  try{var r=await fetch(API+'/loja-sugestao',{headers:{'Authorization':'Bearer '+_tokLoja()}});_csug=await r.json();}catch(e){_csug={};}
+  try{_csugCats=await (await fetch(API+'/categorias?loja_id='+lid)).json();if(!Array.isArray(_csugCats))_csugCats=[];}catch(e){_csugCats=[];}
+  try{_csugProds=await (await fetch(API+'/produtos?loja_id='+lid)).json();if(!Array.isArray(_csugProds))_csugProds=[];}catch(e){_csugProds=[];}
+  var a=document.getElementById('csug-ativo');if(!a)return;
+  a.checked=!!(_csug&&_csug.ativo);csugMostrar();
+  document.getElementById('csug-texto').value=(_csug&&_csug.texto)||'';
+  var atual=(_csug&&_csug.categoria)||'';if(!atual){var beb=_csugCats.find(function(c){return /bebida/i.test(c.nome);});if(beb)atual=beb.nome;}
+  document.getElementById('csug-cat').innerHTML='<option value="">— escolha —</option>'+_csugCats.map(function(c){return '<option value="'+_escC(c.nome)+'"'+(c.nome===atual?' selected':'')+'>'+_escC(c.nome)+'</option>';}).join('');
+  csugRenderProds();
+}
+function csugRenderProds(){
+  var box=document.getElementById('csug-prods'),cat=document.getElementById('csug-cat').value;if(!box)return;
+  var c=_csugCats.find(function(x){return x.nome===cat;});var marc=(_csug&&_csug.produtos)||[];
+  var ps=_csugProds.filter(function(p){return p.ativo!==false&&(String(p.categoria)===String(cat)||(c&&String(p.categoria)===String(c.id)));});
+  box.innerHTML=ps.length?ps.map(function(p){return '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="csug-prod" value="'+p.id+'"'+(marc.indexOf(p.id)!==-1?' checked':'')+' style="width:16px;height:16px">'+_escC(p.nome)+' – R$ '+parseFloat(p.preco||0).toFixed(2).replace('.',',')+'</label>';}).join(''):'<span style="color:#888">Nenhum produto nessa categoria.</span>';
+}
+async function csugSalvar(btn){
+  var prods=Array.prototype.slice.call(document.querySelectorAll('.csug-prod')).filter(function(c){return c.checked;}).map(function(c){return parseInt(c.value,10);});
+  var body={ativo:document.getElementById('csug-ativo').checked,categoria:document.getElementById('csug-cat').value,produtos:prods,texto:document.getElementById('csug-texto').value};
+  btn.disabled=true;
+  try{var r=await fetch(API+'/loja-sugestao',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});var j=await r.json();
+    if(!r.ok)fdAlert(j.error||'Erro ao salvar.');else{_csug=j;fdAlert(j.ativo?'✅ Sugestão salva! Já aparece no carrinho do cardápio.':'Sugestão desligada.');}
+  }catch(e){fdAlert('Erro ao salvar.');}
+  btn.disabled=false;
+}
 // ===== CUPONS DA LOJA =====
 var _cuponsLoja=[];
 function _tokLoja(){try{return JSON.parse(localStorage.getItem('flashdrop_user')||'{}').token||'';}catch(e){return '';}}

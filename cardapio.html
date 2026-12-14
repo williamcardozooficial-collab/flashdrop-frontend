@@ -284,6 +284,7 @@ var c=getCarrinho(lid);
 var _qm=qMinDe(prod.id);
 c.push({uid:gerarUid(),id:prod.id,nome:prod.nome,preco:prod.preco,qtd:_qm||undefined,adicionais:prod.adicionais||[],obs:_qm?'':(prod.obs||''),valido_promocao:prod.valido_promocao});
 atualizarBarra(lid);
+try{var _mc=document.getElementById('modal-carrinho');if(_mc&&_mc.classList.contains('ativo')){renderCartLista(lid);if(typeof taxaCalculada!=='undefined'&&taxaCalculada>0&&typeof atualizarTaxaCartao==='function')atualizarTaxaCartao();}}catch(eRc){}
 }
 
 /* Remove a linha com o uid especifico */
@@ -340,6 +341,7 @@ document.getElementById('bar-total').textContent='R$ '+totalCarrinho(lid).toFixe
 
 /* ---- MODAL ---- */
 function renderCartLista(lid){
+try{setTimeout(function(){renderSugCarrinho(lid);},0);}catch(eSg){}
 var c=getCarrinho(lid),lista=document.getElementById('cart-lista');
 if(!c.length){
 lista.innerHTML='<p style="color:#888;text-align:center;padding:20px">Carrinho vazio</p>';
@@ -381,6 +383,34 @@ tagsHtml+
 }).join('');
 document.getElementById('cart-total-val').textContent='R$ '+totalCarrinho(lid).toFixed(2);
 var _pmEl=document.getElementById('cart-pedmin');if(_pmEl){var _falta=(window._pedMin||0)-totalCarrinho(lid);_pmEl.style.display=_falta>0.004?'block':'none';_pmEl.innerHTML='&#9888;&#65039; Pedido mínimo da loja: <b>R$ '+(window._pedMin||0).toFixed(2).replace('.',',')+'</b> em produtos. Faltam <b>R$ '+Math.max(0,_falta).toFixed(2).replace('.',',')+'</b>.';}
+}
+/* ---- SUGESTAO NO CARRINHO (ex: bebida) ---- */
+function sugProdutos(){
+var sg=window._sugCard;if(!sg)return [];
+var ps=(window._prodsCard||[]).filter(function(p){return p.ativo!==false;});
+if(sg.produtos&&sg.produtos.length)return sg.produtos.map(function(id){return ps.find(function(p){return p.id===id;});}).filter(Boolean).slice(0,9);
+var cat=String(sg.categoria||'').toLowerCase();if(!cat)return [];
+var c=(window._catsCard||[]).find(function(x){return String(x.nome).toLowerCase()===cat;});
+return ps.filter(function(p){return String(p.categoria).toLowerCase()===cat||(c&&String(p.categoria)===String(c.id));}).slice(0,9);
+}
+function renderSugCarrinho(lid){
+var box=document.getElementById('cart-sug');if(!box)return;
+var lista=sugProdutos(),c=getCarrinho(lid);
+var ids={};lista.forEach(function(p){ids[p.id]=1;});
+if(!lista.length||!c.length||c.some(function(i){return ids[i.id];})){box.style.display='none';box.innerHTML='';return;}
+box.style.display='block';
+box.innerHTML='<div style="background:#1f1a0d;border:1px solid #5c4a1a;border-radius:12px;padding:10px;margin:10px 0">'+
+'<div style="font-size:14px;font-weight:700;color:#f5a623;margin-bottom:8px">'+esc(window._sugCard.texto||'\uD83E\uDD64 Que tal uma bebida pra acompanhar?')+'</div>'+
+'<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">'+lista.map(function(p){
+var foto=p.foto_url?'<img src="'+esc(p.foto_url)+'" style="width:100%;height:64px;object-fit:cover;border-radius:8px">':'<div style="height:64px;display:flex;align-items:center;justify-content:center;font-size:28px">&#129380;</div>';
+return '<div style="min-width:110px;max-width:110px;background:#161616;border:1px solid #2a2a2a;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px">'+foto+
+'<div style="font-size:12px;color:#fff;line-height:1.2;height:30px;overflow:hidden">'+esc(p.nome)+'</div>'+
+'<div style="font-size:12px;color:#f5a623;font-weight:700">R$ '+parseFloat(p.preco||0).toFixed(2).replace('.',',')+'</div>'+
+'<button class="btn-add" style="padding:6px;font-size:12px" data-lid="'+lid+'" data-id="'+p.id+'" data-nome="'+esc(p.nome)+'" data-preco="'+parseFloat(p.preco||0)+'" data-variacoes="'+esc(JSON.stringify(p.variacoes||[]))+'" data-valido="'+(p.valido_promocao!==false)+'" onclick="addSugCarrinho(this)">+ Adicionar</button></div>';
+}).join('')+'</div></div>';
+}
+function addSugCarrinho(btn){
+addFromBtn(btn);
 }
 function abrirCarrinho(){
 var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
@@ -1222,7 +1252,8 @@ renderLoja(loja);loadCardapio(loja.id);
 async function loadCardapio(lid){
 try{
 var rC=await fetch(API+'/categorias?loja_id='+lid);var cats=await rC.json();
-var rP=await fetch(API+'/produtos?loja_id='+lid);var prods=await rP.json();
+var rP=await fetch(API+'/produtos?loja_id='+lid);var prods=await rP.json();window._prodsCard=Array.isArray(prods)?prods:[];window._catsCard=Array.isArray(cats)?cats:[];
+fetch(API+'/cardapio-sugestao?loja_id='+lid,{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){window._sugCard=j&&j.ativo?j:null;}).catch(function(){});
 try{window._qMin={};(prods||[]).forEach(function(p){if(parseInt(p.qtd_min,10)>1)window._qMin[p.id]=parseInt(p.qtd_min,10);});}catch(eQm){}
 fetch(API+'/minimos/estado?loja_id='+lid,{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){window._pedMin=parseFloat(j.pedido_minimo)||0;}).catch(function(){});
 var sec=document.getElementById('cardapio-section');if(!sec)return;
@@ -1425,6 +1456,7 @@ async function aplicarCupom() {
 </div>
 
 <div id="cart-lista"></div>
+<div id="cart-sug" style="display:none"></div>
 
 <div class="taxa-row">
 <span>Subtotal dos itens</span>
