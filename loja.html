@@ -298,6 +298,18 @@ Taxa mínima R$ <input id="tk-min" inputmode="decimal" placeholder="10,00" style
   </div>
 </div>
 <div id="cupons-lista"></div>
+<!-- CASHBACK: % dos produtos volta pro cliente quando o pedido e entregue; usa no proximo pedido (so nos produtos, nunca na tele) -->
+<div style="font-size:15px;font-weight:700;color:#27ae60;margin:22px 0 10px">💰 Cashback</div>
+<div style="background:#0d2a1a;border:1px solid #1f6b3a;border-radius:12px;padding:12px">
+  <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="cb-ativo" style="width:18px;height:18px;accent-color:#27ae60"><b style="color:#fff;font-size:13px">Dar cashback pros clientes</b></label>
+  <div style="color:#aaa;font-size:11px;margin-top:4px;line-height:1.5">Quando o pedido é <b>entregue</b>, o cliente ganha a % do valor dos produtos pra usar como desconto no próximo pedido aqui (só nos produtos; a entrega é sempre cheia). Quem paga o desconto é a loja.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Quanto volta (%)</div><input id="cb-pct" type="number" min="1" max="20" step="0.5" value="5" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
+    <div><div style="font-size:12px;color:#ddd;margin-bottom:4px">Vale por (dias)</div><input id="cb-dias" type="number" min="7" max="365" step="1" value="60" style="width:100%;box-sizing:border-box;padding:8px;border-radius:8px;background:#1a1a2e;color:#fff;border:1px solid #2a2a4a"></div>
+  </div>
+  <div id="cb-resumo" style="color:#9fd8b2;font-size:12px;margin-top:8px;line-height:1.5"></div>
+  <button onclick="cbSalvar(this)" style="margin-top:8px;background:#27ae60;border:none;color:#000;font-weight:800;padding:8px 14px;border-radius:8px;cursor:pointer">Salvar cashback</button>
+</div>
 <!-- SUGESTAO NO CARRINHO DO CARDAPIO (independente do robo) -->
 <div style="font-size:15px;font-weight:700;color:#4fc3f7;margin:22px 0 10px">🥤 Sugestão no carrinho</div>
 <div style="background:#0d1f2a;border:1px solid #1f4c5c;border-radius:12px;padding:12px">
@@ -1070,7 +1082,7 @@ function showLojaTab(tab){
     btn.style.marginBottom=active?'-2px':'0';
     btn.style.fontWeight=active?'700':'600';
   });
-  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);}if(tab==='clientes'){setTimeout(carregarCarrinhosAband,60);loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
+  if(tab==='cardapio'){loadVitrineConfig();loadCategorias().then(function(){loadProdutosLoja();});}if(tab==='promocao'){setTimeout(carregarPromocoesLoja,50);setTimeout(carregarCuponsLoja,80);setTimeout(csugCarregar,110);setTimeout(cbCarregar,140);}if(tab==='clientes'){setTimeout(carregarCarrinhosAband,60);loadClientesLoja();}if(tab==='motoboy'){loadMotoboysLoja();}if(tab==='relatorio'){initRelatorioLojaDatas();}if(tab==='indicacao'){loadLojaIndicacao();}
   
   
   if(tab==='solicitacoes'){renderSolicitacoes();(_myOrders||[]).filter(function(o){return o.plataforma==='cardapio'&&o.status!=='cancelado';}).forEach(function(o){_alertIdsVistos.add(o.id);});_salvarVistos();if(_alertAtivo)fecharAlertaNovoPedido(false);}
@@ -4919,6 +4931,23 @@ function chamarCarrinho(id){
 async function tirarCarrinho(id){
   try{await fetch(API+'/loja-carrinhos/'+id,{method:'DELETE',headers:{'Authorization':'Bearer '+_tokLoja()}});}catch(e){}
   carregarCarrinhosAband();
+}
+
+// ===== CASHBACK =====
+function _rs(v){return 'R$ '+(parseFloat(v)||0).toFixed(2).replace('.',',');}
+async function cbCarregar(){
+  try{var r=await fetch(API+'/loja-cashback',{headers:{'Authorization':'Bearer '+_tokLoja()}});var j=await r.json();if(!r.ok)return;
+    document.getElementById('cb-ativo').checked=!!j.ativo;document.getElementById('cb-pct').value=j.pct||5;document.getElementById('cb-dias').value=j.dias||60;
+    document.getElementById('cb-resumo').innerHTML=(j.clientes_com_saldo||j.dado_30d)?('Clientes com saldo: <b>'+j.clientes_com_saldo+'</b> ('+_rs(j.saldo_em_aberto)+' em aberto) · Últimos 30 dias: dado '+_rs(j.dado_30d)+', usado '+_rs(j.usado_30d)):'';
+  }catch(e){}
+}
+async function cbSalvar(btn){
+  var body={ativo:document.getElementById('cb-ativo').checked,pct:document.getElementById('cb-pct').value,dias:document.getElementById('cb-dias').value};
+  btn.disabled=true;
+  try{var r=await fetch(API+'/loja-cashback',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokLoja()},body:JSON.stringify(body)});var j=await r.json();
+    if(!r.ok)fdAlert(j.error||'Erro ao salvar.');else{fdAlert(body.ativo?'✅ Cashback ligado! Os clientes ganham '+body.pct+'% quando o pedido for entregue.':'Cashback desligado. O saldo que os clientes já têm continua guardado, mas não dá pra usar enquanto estiver desligado.');cbCarregar();}
+  }catch(e){fdAlert('Erro ao salvar.');}
+  btn.disabled=false;
 }
 // ===== CUPONS DA LOJA =====
 var _cuponsLoja=[];
