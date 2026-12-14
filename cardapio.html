@@ -329,7 +329,18 @@ if(item)item.obs=val;
 function totalCarrinho(lid){return getCarrinho(lid).reduce(function(s,i){return s+valL(i);},0);}function totalCarrinhoValidoPromocao(lid){return getCarrinho(lid).reduce(function(s,i){return s+(i.valido_promocao!==false?valL(i):0);},0);}
 function qtdCarrinho(lid){return getCarrinho(lid).reduce(function(s,i){return s+qtdL(i);},0);}
 
+/* ---- CARRINHO ABANDONADO: guarda o carrinho quando o cliente ja digitou o celular ---- */
+var _rascT=null;
+function salvarRascunho(){clearTimeout(_rascT);_rascT=setTimeout(function(){try{
+if(window._rascPausa&&Date.now()-window._rascPausa<120000)return;
+var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
+var cel=((document.getElementById('ch-cel')||{}).value||'').replace(/\D/g,'');if(cel.length<10)return;
+var itens=getCarrinho(lid).map(function(i){return {nome:i.nome+((i.adicionais&&i.adicionais.length)?' ('+i.adicionais.join(', ')+')':''),qtd:qtdL(i),preco:parseFloat(i.preco)||0};});
+fetch(API+'/carrinho-rascunho',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({loja_id:lid,telefone:cel,nome:(document.getElementById('ch-nome')||{}).value||'',itens:itens})}).catch(function(){});
+}catch(e){}},2500);}
+document.addEventListener('input',function(e){if(e.target&&(e.target.id==='ch-cel'||e.target.id==='ch-nome'))salvarRascunho();});
 function atualizarBarra(lid){
+try{salvarRascunho();}catch(eRa){}
 var bar=document.getElementById('carrinho-bar'),qtd=qtdCarrinho(lid);
 if(!bar)return;
 if(qtd>0){
@@ -628,6 +639,7 @@ btn.disabled=false;
 
 /* ---- FINALIZAR ---- */
 async function finalizarPedido(){
+clearTimeout(_rascT);window._rascPausa=Date.now();
 var lid=lojaGlobal?lojaGlobal.id:null;if(!lid)return;
 var c=getCarrinho(lid);if(!c.length){fdAlert('Carrinho vazio!');return;}
 for(var _qi=0;_qi<c.length;_qi++){var _qmm=qMinDe(c[_qi].id);if(_qmm&&qtdL(c[_qi])<_qmm){fdAlert('O produto '+c[_qi].nome+' tem mínimo de '+_qmm+' unidades.');return;}}
